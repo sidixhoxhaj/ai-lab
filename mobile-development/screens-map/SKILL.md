@@ -18,7 +18,7 @@ screens-map/
     shots/<variant>/<screen-id>.png   (identical shots stored once in shots/shared/)
 ```
 
-Read `references/workflow.md` first for the principles, `references/platforms.md` for the target platform, `references/data-formats.md` for schemas, `references/page-spec.md` only if you change the page. Scripts are in `scripts/`, the page in `templates/`, a working example in `examples/demo-app`.
+Read `references/workflow.md` first for the principles, `references/platforms.md` for the target platform, `references/data-formats.md` for schemas, `references/page-spec.md` only if you change the page. Scripts are in `scripts/`, the page in `templates/`, a worked example at the end of `references/data-formats.md`.
 
 ## Workflow
 

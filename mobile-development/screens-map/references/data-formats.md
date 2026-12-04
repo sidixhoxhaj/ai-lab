@@ -66,3 +66,56 @@ window.UI_MAP = {
 };
 ```
 `wrappers`: component names matching this are shown as small tags in the frame band, not as blocks.
+
+## Worked example (reference only)
+
+A small iOS app with three areas, mapped on its newest and its minimum supported OS, each in light and dark. Use it to see how the pieces fit; write the real values from the project and the user's answers.
+
+`screens-map.config.json` (the `scan` block is in "Component scan" above):
+
+```json
+{
+  "output": "screens-map",
+  "shots": "build/screens",
+  "app": { "name": "Example", "logo": null, "accent": null },
+  "variants": [
+    { "id": "latest-light",  "group": "latest",  "groupLabel": "iOS 26+", "mode": "light", "dir": "latest/light" },
+    { "id": "latest-dark",   "group": "latest",  "groupLabel": "iOS 26+", "mode": "dark",  "dir": "latest/dark" },
+    { "id": "minimum-light", "group": "minimum", "groupLabel": "iOS 18",  "mode": "light", "dir": "minimum/light" },
+    { "id": "minimum-dark",  "group": "minimum", "groupLabel": "iOS 18",  "mode": "dark",  "dir": "minimum/dark" }
+  ],
+  "areas": [
+    { "name": "Home", "prefixes": ["home"] },
+    { "name": "Library", "prefixes": ["library"] },
+    { "name": "Settings", "prefixes": ["settings"] }
+  ],
+  "root_via_prefixes": ["tab."]
+}
+```
+
+A variant is one OS version in one appearance. `group` puts light and dark side by side in one tooltip card, titled `groupLabel`.
+
+`build/screens/latest/light/manifest.jsonl` (one line per shot, written by the tour):
+
+```
+{"n": "01", "name": "home"}
+{"from": "home", "n": "02", "name": "home-search", "via": "home.search"}
+{"n": "03", "name": "library", "via": "tab.library"}
+```
+
+`screens-map/views.json` (kept by hand: screen id to the view that draws it):
+
+```json
+{ "home": "HomeScreen", "home-search": "SearchSheet", "library": "LibraryScreen" }
+```
+
+Result:
+
+```
+screens-map/
+  index.html
+  views.json
+  assets/
+    map.js  map.css  screens.js  ui.js
+    shots/latest-light/home.png  shots/minimum-dark/home.png  ...
+```

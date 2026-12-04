@@ -15,13 +15,9 @@ Works for iOS (XCUITest), Android (instrumented tests, Maestro), web (Playwright
 
 Copy this folder to `~/.claude/skills/screens-map/` (all projects) or `<project>/.claude/skills/screens-map/` (one project). Then ask Claude, for example: "map every screen of this app".
 
-## Try the example
+## Example
 
-```
-open examples/demo-app/screens-map/index.html
-```
-
-Rebuild it: `cd examples/demo-app && python3 ../make_demo.py && python3 ../../scripts/ui_scan.py --config screens-map.config.json && python3 ../../scripts/screens_map.py --config screens-map.config.json --update-template`
+A worked example (config, manifest lines, `views.json`, the resulting folder) is at the end of `references/data-formats.md`.
 
 ## Requirements
 
@@ -32,7 +28,7 @@ Rebuild it: `cd examples/demo-app && python3 ../make_demo.py && python3 ../../sc
 
 ## Layout
 
-`SKILL.md` workflow, `references/` (workflow, page-spec, platforms, data-formats), `templates/` (the page), `scripts/` (`screens_map.py`, `ui_scan.py`, `examples/` for the capture runners), `examples/` (a demo data set).
+`SKILL.md` workflow, `references/` (workflow, page-spec, platforms, data-formats), `templates/` (the page), `scripts/` (`screens_map.py`, `ui_scan.py`, `examples/` for the capture runners).
 
 ## Licence
 
