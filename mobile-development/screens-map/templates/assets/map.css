@@ -20,6 +20,7 @@ h1 { font-size: 18px; margin: 0; }
 .flow svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .flow .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
 .flow .edge.hot { stroke: var(--c); stroke-width: 2.5; }
+.flow .edge.state { stroke-dasharray: 5 5; }
 .flow marker path { fill: var(--edge); }
 
 /* A screen: a card with its thumbnail and name. */

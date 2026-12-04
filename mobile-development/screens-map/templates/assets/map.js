@@ -125,7 +125,8 @@
   }
 
   // Layout per lane. Each first screen starts a row. A run of screens (each opening just the next) carries on in the
-  // same row. When a screen opens several, they all go together in one new row below it, starting under it.
+  // same row, and wraps onto a new row at the left when it reaches the lane's width. When a screen opens several,
+  // they all go together in one new row below it, starting under it (moved left as far as needed to fit).
   function layout() {
     const thumb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--thumb"));
     // A screen's card: the thumbnail plus the card's padding on each side.
@@ -133,15 +134,23 @@
     for (const lane of document.querySelectorAll(".lane")) {
       const rowH = Math.max(...lane.list.map((s) => s.el.offsetHeight)) + BRANCH_GAP;
       let rows = 0, maxCol = 0;
+      // The columns that fit in the lane without scrolling sideways (at least two).
+      const fit = Math.max(2, Math.floor((lane.clientWidth - 2 * 16 - 14 + COL_GAP) / colW));
       // Places a screen and whatever runs on from it in its row; returns the last column used on that row.
       const inline = (s, row, col) => {
         s.row = row; s.col = col; maxCol = Math.max(maxCol, col);
         const ch = (kids[s.id] || []).map((id) => byId[id]);
-        if (ch.length === 1) return inline(ch[0], row, col + 1);
+        if (ch.length === 1) return col + 1 < fit ? inline(ch[0], row, col + 1) : (inline(ch[0], rows++, 0), col);
         if (ch.length > 1) {
-          const below = rows++;
-          let c = col;
-          for (const k of ch) c = inline(k, below, c) + 1;
+          // States first, then screens that open nothing, then the ones that run on, so the long runs come last.
+          const weight = (k) => (k.state ? 0 : kids[k.id] ? 2 : 1);
+          ch.sort((x, y) => weight(x) - weight(y));
+          let below = rows++;
+          let c = Math.max(0, Math.min(col, fit - ch.length));
+          for (const k of ch) {
+            if (c >= fit) { below = rows++; c = 0; }  // no room left on this row: the rest go on a new one
+            c = inline(k, below, c) + 1;
+          }
         }
         return col;
       };
@@ -166,7 +175,7 @@
           d = x1 === x2 ? `M${x1},${y1} V${y2}`
             : `M${x1},${y1} V${bar - r} Q${x1},${bar} ${x1 + r},${bar} H${x2 - r} Q${x2},${bar} ${x2},${bar + r} V${y2}`;
         }
-        return `<path class="edge" data-from="${p.id}" data-to="${s.id}" d="${d}" marker-end="url(#arrow-${lane.ai})"/>`;
+        return `<path class="edge${s.state ? " state" : ""}" data-from="${p.id}" data-to="${s.id}" d="${d}" marker-end="url(#arrow-${lane.ai})"/>`;
       });
       lane.svg.querySelectorAll(".edge").forEach((e) => e.remove());
       lane.svg.insertAdjacentHTML("beforeend", edges.join(""));
@@ -180,7 +189,9 @@
     if (current) current.el.classList.remove("sel");
     current = s; s.el.classList.add("sel");
     $("tip-title").textContent = `${s.group} · ${s.title}`;
-    $("tip-from").textContent = s.parent ? `Opened from ${byId[s.parent].title}${s.via ? ` (${s.via})` : ""}` : "First screen of this area";
+    $("tip-from").textContent = s.parent
+      ? (s.state ? `A state of ${byId[s.parent].title}` : `Opened from ${byId[s.parent].title}${s.via ? ` (${s.via})` : ""}`)
+      : "First screen of this area";
     const miss = $("tip-missing");
     miss.hidden = !s.missing.length;
     miss.textContent = "Missing: " + s.missing.join(", ");
@@ -231,7 +242,7 @@
       return b;
     };
     $("tip-keys").replaceChildren(
-      nav("←", s.parent ? byId[s.parent].title : "First screen", "Opened from", s.parent ? () => go(byId[s.parent]) : null),
+      nav("←", s.parent ? byId[s.parent].title : "First screen", s.state ? "State of" : "Opened from", s.parent ? () => go(byId[s.parent]) : null),
       nav("→", next.length === 1 ? next[0].title : next.length ? `${next.length} screens` : "Nothing further", "Opens",
         next.length === 1 ? () => go(next[0]) : next.length ? () => showPick(next) : null));
     hidePick();
@@ -429,7 +440,9 @@
   document.addEventListener("click", (e) => { if (!e.target.closest("#tip, .screen")) close(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!tip.hidden) close(); else if (active) setActive(null); } });
   addEventListener("scroll", placeTip, { passive: true });
-  addEventListener("resize", placeTip);
+  // A wider or narrower window changes how many screens fit in a row.
+  let relayout = 0;
+  addEventListener("resize", () => { cancelAnimationFrame(relayout); relayout = requestAnimationFrame(layout); });
 
   // The pinned top row turns white with a shadow once the page has scrolled.
   const header = document.querySelector("header");

@@ -1,6 +1,6 @@
 # screens-map
 
-A Claude Code skill that maps every screen of an app. Starting from zero in any app project it checks the project, builds a screenshot tour (UI test), saves the shots into `screens-map/`, asks you what is unclear, and then builds an interactive page: a screen flow (one lane per area, arrows for "opens"), a tooltip per screen with all screenshots (light and dark, several OS versions) and a layout skeleton, and a component filter that lights every screen using a component.
+A Claude Code skill that maps every screen of an app. Starting from zero in any app project it checks the project, builds a screenshot tour (UI test), saves the shots into `screens-map/`, asks you only what the project cannot settle, and then builds an interactive page: a screen flow (one lane per area, arrows for "opens"), a tooltip per screen with all screenshots (light and dark, several OS versions) and a layout skeleton, and a component filter that lights every screen using a component.
 
 Works for iOS (XCUITest), Android (instrumented tests, Maestro), web (Playwright), Flutter (integration_test) and React Native (Detox, Maestro). The shipped component scanner understands SwiftUI, Jetpack Compose, React and Flutter, and has one place to add more.
 
@@ -17,24 +17,14 @@ Copy this folder to `~/.claude/skills/screens-map/` (all projects) or `<project>
 
 ## Start prompt
 
-Paste this into Claude Code at the root of your app's project. Fill in what you already know and delete the rest; anything left out is found in the code or asked.
+Paste this into Claude Code at the root of your app's project. There is nothing to fill in.
 
 ```text
 Use the screens-map skill to map every screen of this app.
 
-Go through the phases in order: check the project and report what you found, build the capture tool, run it, then ask me
-everything you can't settle from the code before you build the map. Don't build the map until I've answered.
-
-What I know already (optional):
-- Platform and OS versions to cover: <e.g. iOS 26 and the minimum, iOS 18>
-- Appearances: <light and dark>
-- Devices or simulators to use: <e.g. iPhone 17 Pro>
-- How to start the app with demo data: <launch argument, test account, or "find it">
-- Areas, in order: <e.g. Onboarding, Home, Library, Stats, Profile, Settings>
-- Brand: <app name, logo path, accent colour, or "read it from the app">
-- Where the tool and config should live: <e.g. Tools/>, and whether screens-map/ is committed: <yes/no>
-
-Run one simulator or emulator at a time.
+Read the project first; ask me only what it can't tell you, as choices I can select. Capture every screen, menu,
+popup and state (empty, first run, error, in progress), one simulator at a time. When the map is built, add how to
+refresh it to the project's docs and give me the counts.
 ```
 
 ## Example

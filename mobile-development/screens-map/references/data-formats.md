@@ -29,7 +29,7 @@ Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--c
     "tiers": [ {"id":"atom","label":"Atoms"}, {"id":"modifier","label":"Modifiers"}, {"id":"helper","label":"Helpers"} ],
     "modifier_tier": "modifier",
     "ignore_components": ["body()"],
-    "screen_suffixes": ["Screen","Sheet"], "extra_screens": [],
+    "screen_suffixes": ["Screen","Sheet"], "extra_screens": [], "max_share": 0.8,
     "frames": [ ["pageChrome", "Page frame"] ], "default_frame": "Own layout",
     "wrappers": "^(pageChrome|sheetRoot)\\b|Popup\\(\\)$"
   }
@@ -38,6 +38,10 @@ Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--c
 - `variants`: the order is the tooltip order. A card per `group`; a figure per variant; `mode` is `light` or `dark` (the thumbnail follows the page's scheme). `dir` is the folder under `shots`. `label` overrides the caption.
 - `areas`: lane order; first matching `prefixes` entry wins; unmatched screens go to "Other". `color` optional (else a palette by index).
 - `root_via_prefixes`: a screen opened by a control with this prefix (tab taps) has no parent.
+- `scan.extra_component_files`: shared helpers outside the component roots (app-level modifiers, popup presenters).
+- `scan.screen_suffixes`: names that mark a screen view; every view in `views.json` counts as one too. Keep it narrow.
+- `scan.max_share` (default 0.8): a component used by more than this share of screens is left out (tokens, base wrappers). 1 keeps all.
+- `scan.frames`: `[call, label]`, first match wins; list every helper that wraps a whole screen.
 - `app.logo` and `app.accent` are optional.
 - Tier ids are free; tier N (position in `tiers`) takes colour pair N (8 pairs, then wraps). A component not in a tier folder falls to `helper` (or the last tier).
 
@@ -52,9 +56,10 @@ Fill it from the app's own palette (Phase 0) and confirm it with the user (Phase
 One JSON object per line, per screen shot (not for `-scrolled` copies):
 `{"n":"07","name":"library-item","from":"library","via":"library.row.0"}`
 `from` is absent for the first screen of a launch; `via` is the control tapped (absent when none).
+A state reached by a fresh launch names its base screen instead: `{"n":"215","name":"home-empty","stateOf":"home"}`. The map links it to `home` with a dashed line ("A state of Home"); a `stateOf` in another area is ignored.
 
 ## Shots
-`<shots>/<dir>/NN-name.png`. `NN-` is stripped to give the screen id (`name`); `name-scrolled.png` is ignored by the map.
+`<shots>/<dir>/NN-name.png`. `NN-` is stripped to give the screen id (`name`); `name-scrolled.png` is ignored by the map (the builder counts them). A PNG without a manifest line is shown with no parent and listed as a warning.
 
 ## views.json (hand-kept)
 `{ "screen-id": "ViewOrComponentName" }`. A screen missing here shows a grey "?"; a name with no entry in `ui.js` also shows "?".
@@ -65,7 +70,8 @@ window.SCREEN_MAP = {
   date, app: {name, logo, accent}, aspect: [w, h],   // from the first PNG
   areas: [{name, color?}],                            // lane order, only areas that have screens
   variants: [{id, group, groupLabel, mode, label?}],
-  screens: [{id, group, from, via, shots: {variantId: "assets/shots/<variant>/<id>.png"}, view?}]
+  screens: [{id, group, from, via, state?, shots: {variantId: "assets/shots/<variant>/<id>.png"}, view?}]
+  (state: true when `from` is the screen this one is a state of)
   (byte-identical screenshots are stored once, as "assets/shots/shared/<hash>.png", and every screen that has it points there)
 };
 ```
