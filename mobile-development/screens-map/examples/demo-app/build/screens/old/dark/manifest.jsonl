@@ -1,8 +1,0 @@
-{"n": "01", "name": "home"}
-{"from": "home", "n": "02", "name": "home-search", "via": "home.search"}
-{"from": "home", "n": "03", "name": "home-profile", "via": "home.profile"}
-{"n": "04", "name": "library", "via": "tab.library"}
-{"from": "library", "n": "05", "name": "library-item", "via": "library.row.0"}
-{"n": "07", "name": "settings", "via": "tab.settings"}
-{"from": "settings", "n": "08", "name": "settings-theme", "via": "settings.theme"}
-{"from": "settings", "n": "09", "name": "settings-about", "via": "settings.about"}
