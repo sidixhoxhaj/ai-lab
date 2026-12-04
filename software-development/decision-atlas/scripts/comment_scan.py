@@ -8,6 +8,8 @@
   comment_scan.py report [PLAN]        plan -> DIR/proposal.md for the user to review
   comment_scan.py apply [PLAN]         delete the comments the plan moves or deletes, if unchanged since the scan
   comment_scan.py table [PLAN]         print "By area" rows from areas.json and the plan
+  comment_scan.py ratchet [--init]     fail when a file has more comments than the committed baseline;
+                                       lower the baseline when counts drop (the lint rule, for CI and pre-commit)
 
 Every command takes --out DIR (default .decision-atlas/ at the project root; git-ignore it) and --root.
 PLAN defaults to DIR/plan.json. areas.json is meant to be edited (rename, merge, split areas) before split.
@@ -21,8 +23,13 @@ plans/<batch>.json (one per batch, from the sorters; merge combines them into pl
                 "decisions": ["Prices come from the server, never the client (owner, 2025-01-20)"],
                 "from": ["c00012", "c00345"]}],                  // the comments that said it
     "move":   ["c00012", "c00345"],     // its knowledge is in an ADR above; the comment is deleted
-    "delete": ["c00020"],               // nothing worth keeping; the comment is deleted
+    "delete": ["c00020"],               // tautology: repeats the code or the name; deleted
+    "stale":  ["c00027"],               // no longer true (names code that is gone, says what the code no
+                                        // longer does); deleted, never moved
+    "excuse": ["c00030"],               // excuses a hack; deleted, and an entry in "issues" asks for the fix
     "keep":   ["c00031"],               // a tool needs it (directive, generated marker); it stays
+    "issues": [{"title": "Replace the retry sleep with backoff", "fix": "what the right version does",
+                "from": ["c00030"]}],    // one per hack; filed in the project's tracker or backlog
     "questions": ["c00044 and c00102 disagree on ..."]
   }
 
@@ -31,6 +38,7 @@ areas.json: [{"name": "src/features/checkout", "globs": ["src/features/checkout/
 One area, one ADR. A file can sit in several areas (its feature, a wide area like "All UI", Project).
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -55,6 +63,14 @@ SKIP_LINE = re.compile(r"^(MARK:|swiftlint:|swiftformat:|eslint-|prettier-|@ts-|
                        r"istanbul |c8 |NOSONAR|clang-format|NS_ASSUME)", re.IGNORECASE)
 LICENSE = re.compile(r"licen[cs]e|copyright|SPDX-|\(c\) \d{4}", re.IGNORECASE)
 TODO = re.compile(r"^\s*(TODO|FIXME|HACK|XXX)\b", re.IGNORECASE)
+EXCUSE = re.compile(r"\b(hack|hacky|workaround|work around|for now|temporar(?:y|ily)|quick fix|kludge|"
+                    r"band-?aid|not ideal|ideally|should (?:really )?be|until we|for the time being|good enough|"
+                    r"ugly|cheat|fixme|xxx|doesn'?t work otherwise|no idea why|for some reason|magic)\b",
+                    re.IGNORECASE)
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+NAMED = re.compile(r"`([A-Za-z_][\w.]*)(?:\(\))?`|\b([a-z]+[A-Z]\w*|[A-Z][a-z0-9]+[A-Z]\w*|[a-z]\w*_\w+)(?:\(\))?")
+DELETE_KEYS = ("delete", "stale", "excuse")
+BASELINE = ".comment-baseline.json"
 SIGNALS = {
     "rule": re.compile(r"\b(never|always|only|must|do not|don't|instead of|not allowed|rule|on purpose|"
                        r"deliberately|by design|on its own|stays?)\b", re.IGNORECASE),
@@ -210,7 +226,7 @@ def area_of(areas, rel):
     return "/".join(parts[:2]) if len(parts) > 2 else parts[0]
 
 
-def scan_file(rel, path, syntax):
+def scan_file(rel, path, syntax, idents=None):
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except (UnicodeDecodeError, OSError):
@@ -226,6 +242,8 @@ def scan_file(rel, path, syntax):
 
     for number, line in enumerate(lines, start=1):
         code, comment, col = code_and_comment(line, syntax, state)
+        if idents is not None and code:
+            idents.update(IDENT.findall(code))
         if comment is None:
             close()
             continue
@@ -263,6 +281,8 @@ def scan_file(rel, path, syntax):
             tags.append("license")
         if TODO.match(text):
             tags.append("todo")
+        if EXCUSE.search(text):
+            tags.append("excuse?")
         for name, rx in SIGNALS.items():
             if rx.search(text):
                 tags.append(name)
@@ -279,13 +299,19 @@ def cmd_scan(args):
     out_dir = root / (args.out or ".decision-atlas")
     out_dir.mkdir(parents=True, exist_ok=True)
     areas = load_areas(root)
-    records, files = [], 0
+    records, files, idents = [], 0, set()
     for rel, path in sorted(list_files(root)):
-        found = scan_file(rel, path, syntax_for(path))
+        found = scan_file(rel, path, syntax_for(path), idents)
         files += 1
         for r in found:
             r["area"] = area_of(areas, rel)
             records.append(r)
+    for r in records:
+        names = {a or b for a, b in NAMED.findall(r["text"])}
+        gone = sorted(n for n in names if n.split(".")[-1] not in idents)
+        if gone:
+            r["tags"].append("stale?")
+            r["missing"] = gone
     for i, r in enumerate(records, start=1):
         r["id"] = f"c{i:05d}"
     with open(out_dir / "comments.jsonl", "w", encoding="utf-8") as f:
@@ -297,6 +323,10 @@ def cmd_scan(args):
             return "license"
         if "todo" in r["tags"]:
             return "todo"
+        if "excuse?" in r["tags"]:
+            return "excuse?"
+        if "stale?" in r["tags"]:
+            return "stale?"
         if "restates" in r["tags"]:
             return "restates"
         if any(t in r["tags"] for t in ("rule", "who", "ref", "date")):
@@ -306,15 +336,19 @@ def cmd_scan(args):
     by_area = {}
     for r in records:
         a = by_area.setdefault(r["area"], {"blocks": 0, "lines": 0, "decision?": 0, "explains?": 0,
-                                           "restates": 0, "todo": 0, "license": 0, "trailing": 0})
+                                           "restates": 0, "stale?": 0, "excuse?": 0, "todo": 0, "license": 0,
+                                           "trailing": 0})
         a["blocks"] += 1
         a["lines"] += r["end"] - r["start"] + 1
         a[bucket(r)] += 1
         a["trailing"] += r["kind"] == "trailing"
-    cols = ["blocks", "lines", "decision?", "explains?", "restates", "todo", "license", "trailing"]
+    cols = ["blocks", "lines", "decision?", "explains?", "restates", "stale?", "excuse?", "todo", "license",
+            "trailing"]
+    own = sum(r["end"] - r["start"] + 1 for r in records if r["kind"] != "trailing" and "license" not in r["tags"])
     md = ["# Comment scan", "", f"{files} files, {len(records)} comment blocks, "
-          f"{sum(a['lines'] for a in by_area.values())} lines. The buckets are a first guess from keywords; "
-          "Claude sorts every block.", "",
+          f"{sum(a['lines'] for a in by_area.values())} lines. Deleting every comment but the licence headers "
+          f"sheds about {own} lines (trailing comments shorten a line instead). The buckets are a first guess "
+          "from keywords (stale? = names code that no longer exists); Claude sorts every block.", "",
           "| Area | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
     for name, a in sorted(by_area.items(), key=lambda kv: -kv[1]["blocks"]):
         md.append(f"| {name} | " + " | ".join(str(a[c]) for c in cols) + " |")
@@ -335,16 +369,31 @@ def cmd_report(args):
     root, out_dir = out_dir_of(args)
     records = load_records(out_dir)
     plan = json.loads(Path(args.plan or out_dir / "plan.json").read_text(encoding="utf-8"))
-    move, delete, keep = set(plan.get("move", [])), set(plan.get("delete", [])), set(plan.get("keep", []))
-    unsorted = [i for i, r in records.items() if i not in move | delete | keep and "license" not in r["tags"]]
+    move, keep = set(plan.get("move", [])), set(plan.get("keep", []))
+    gone = {k: set(plan.get(k, [])) for k in DELETE_KEYS}
+    every = move | keep | set().union(*gone.values())
+    unsorted = [i for i, r in records.items() if i not in every and "license" not in r["tags"]]
+    shed = sum(records[i]["end"] - records[i]["start"] + 1 for i in every - keep
+               if i in records and records[i]["kind"] != "trailing")
     md = ["# Proposal: every comment into ADRs", "",
           f"- **Moved into an area's ADR, then deleted:** {len(move)} comments",
-          f"- **Deleted:** {len(delete)} comments (nothing worth keeping)",
+          f"- **Deleted as tautology** (repeats the code): {len(gone['delete'])}",
+          f"- **Deleted as stale** (no longer true): {len(gone['stale'])}",
+          f"- **Deleted as excuse** (a hack; an issue asks for the fix): {len(gone['excuse'])}, "
+          f"{len(plan.get('issues', []))} issues",
           f"- **Kept because a tool needs them:** {len(keep)}",
-          f"- **Not sorted yet:** {len(unsorted)}", "",
+          f"- **Not sorted yet:** {len(unsorted)}",
+          f"- **Lines shed:** about {shed}", "",
           "One ADR per area. New ADR files are marked new.", ""]
     if plan.get("questions"):
         md += ["## Questions for you", ""] + [f"- {q}" for q in plan["questions"]] + [""]
+    if plan.get("issues"):
+        md += ["## Issues to file (the hacks the excuses covered)", ""]
+        for issue in plan["issues"]:
+            where = ", ".join(f"`{records[c]['file']}:{records[c]['start']}`" for c in issue.get("from", [])
+                              if c in records)
+            md.append(f"- **{issue.get('title', '')}** {issue.get('fix', '')} ({where})")
+        md.append("")
     md += ["## ADRs by area", ""]
     for adr in plan.get("adrs", []):
         label = "update" if (root / adr["file"]).is_file() else "new"
@@ -356,15 +405,18 @@ def cmd_report(args):
             if r:
                 md.append(f"- `{r['file']}:{r['start']}` {r['text'][:200]}")
         md += ["", "</details>", ""]
-    md += ["## Sample of deletions", ""]
-    for cid in sorted(delete)[:40]:
-        r = records.get(cid)
-        if r:
-            md.append(f"- `{r['file']}:{r['start']}` {r['text'][:160]}")
+    for key, title in (("stale", "Stale comments"), ("delete", "Sample of tautologies")):
+        md += [f"## {title}", ""]
+        for cid in sorted(gone[key])[:40]:
+            r = records.get(cid)
+            if r:
+                md.append(f"- `{r['file']}:{r['start']}` {r['text'][:160]}")
+        md.append("")
     out = out_dir / "proposal.md"
     out.write_text("\n".join(md) + "\n", encoding="utf-8")
-    print(f"Wrote {out}: move {len(move)}, delete {len(delete)}, keep {len(keep)}, unsorted {len(unsorted)}, "
-          f"area ADRs with decisions {len(plan.get('adrs', []))}")
+    print(f"Wrote {out}: move {len(move)}, tautology {len(gone['delete'])}, stale {len(gone['stale'])}, "
+          f"excuse {len(gone['excuse'])}, issues {len(plan.get('issues', []))}, keep {len(keep)}, "
+          f"unsorted {len(unsorted)}, lines shed ~{shed}, area ADRs with decisions {len(plan.get('adrs', []))}")
     return 0
 
 
@@ -372,7 +424,8 @@ def cmd_apply(args):
     root, out_dir = out_dir_of(args)
     records = load_records(out_dir)
     plan = json.loads(Path(args.plan or out_dir / "plan.json").read_text(encoding="utf-8"))
-    targets = [records[i] for i in set(plan.get("move", [])) | set(plan.get("delete", [])) if i in records]
+    ids = set(plan.get("move", [])).union(*(plan.get(k, []) for k in DELETE_KEYS))
+    targets = [records[i] for i in ids if i in records]
     missing_adrs = [a["file"] for a in plan.get("adrs", []) if not (root / a["file"]).is_file()]
     if missing_adrs and not args.force:
         print("Write these ADR files first (the decisions must exist before their comments go):")
@@ -631,17 +684,19 @@ def cmd_merge(args):
     plans = sorted((out_dir / "plans").glob("*.json"))
     if not plans:
         sys.exit("No plans in plans/. The sorters write one per batch.")
-    merged = {"adrs": {}, "move": [], "delete": [], "keep": [], "questions": []}
+    merged = {"adrs": {}, "move": [], "delete": [], "stale": [], "excuse": [], "keep": [], "issues": [],
+              "questions": []}
     seen, problems = {}, []
     for plan_path in plans:
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        for key in ("move", "delete", "keep"):
+        for key in ("move", "keep") + DELETE_KEYS:
             for cid in plan.get(key, []):
                 if cid in seen and seen[cid] != key:
                     problems.append(f"{cid} is in {seen[cid]} and {key} ({plan_path.name})")
                 seen[cid] = key
                 merged[key].append(cid)
         merged["questions"] += plan.get("questions", [])
+        merged["issues"] += plan.get("issues", [])
         for adr in plan.get("adrs", []):
             if adr["file"] not in area_files:
                 problems.append(f"{plan_path.name}: {adr['file']} is not an area's ADR (one ADR per area; add the area "
@@ -654,6 +709,9 @@ def cmd_merge(args):
     moved_into = {c for a in merged["adrs"].values() for c in a["from"]}
     for cid in set(merged["move"]) - moved_into:
         problems.append(f"{cid} is moved but no ADR lists it in `from`")
+    filed = {c for i in merged["issues"] for c in i.get("from", [])}
+    for cid in set(merged["excuse"]) - filed:
+        problems.append(f"{cid} is an excuse but no issue lists it in `from`")
     number = next_adr_number(root)
     for a in areas:
         if "/NEW-" in a["adr"]:
@@ -663,13 +721,14 @@ def cmd_merge(args):
                 merged["adrs"][new] = {**merged["adrs"].pop(a["adr"]), "file": new}
             a["adr"] = new
     save_area_file(out_dir, areas)
-    for key in ("move", "delete", "keep"):
+    for key in ("move", "keep") + DELETE_KEYS:
         merged[key] = sorted(set(merged[key]))
     order = {a["adr"]: i for i, a in enumerate(areas)}
     merged["adrs"] = sorted(merged["adrs"].values(), key=lambda a: order.get(a["file"], 999))
     unsorted = [cid for cid, r in records.items() if cid not in seen and "license" not in r["tags"]]
     (out_dir / "plan.json").write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Merged {len(plans)} plans: move {len(merged['move'])}, delete {len(merged['delete'])}, keep "
+    print(f"Merged {len(plans)} plans: move {len(merged['move'])}, tautology {len(merged['delete'])}, stale "
+          f"{len(merged['stale'])}, excuse {len(merged['excuse'])} ({len(merged['issues'])} issues), keep "
           f"{len(merged['keep'])} (tool comments), {len(areas)} area ADRs numbered, questions "
           f"{len(merged['questions'])}, not sorted {len(unsorted)}.")
     for p in problems:
@@ -687,10 +746,59 @@ def cmd_table(args):
     return 0
 
 
+def count_comments(root, only=None):
+    counts, where = {}, {}
+    for rel, path in list_files(root):
+        if only and not any(rel == o or rel.startswith(o.rstrip("/") + "/") or fnmatch.fnmatch(rel, o)
+                            for o in only):
+            continue
+        found = [r for r in scan_file(rel, path, syntax_for(path)) if "license" not in r["tags"]]
+        if found:
+            counts[rel] = len(found)
+            where[rel] = found
+    return counts, where
+
+
+def cmd_ratchet(args):
+    root = project_root(args.root)
+    path = root / (args.baseline or BASELINE)
+    counts, where = count_comments(root, args.paths)
+    if args.init:
+        path.write_text(json.dumps(dict(sorted(counts.items())), indent=1) + "\n", encoding="utf-8")
+        print(f"Wrote {path.name}: {sum(counts.values())} comment blocks in {len(counts)} files. Commit it.")
+        return 0
+    if not path.is_file():
+        sys.exit(f"No {path.name}. Run `comment_scan.py ratchet --init` once and commit it.")
+    base = json.loads(path.read_text(encoding="utf-8"))
+    grew = [(rel, n, base.get(rel, 0)) for rel, n in sorted(counts.items()) if n > base.get(rel, 0)]
+    for rel, n, allowed in grew:
+        print(f"{rel}: {n} comments, baseline {allowed}. No new comments: put what it says in the area's ADR.")
+        for r in where[rel][:5]:
+            print(f"  {rel}:{r['start']}  {r['text'][:100]}")
+    in_scope = lambda rel: not args.paths or any(rel == o or rel.startswith(o.rstrip("/") + "/")
+                                                 or fnmatch.fnmatch(rel, o) for o in args.paths)
+    lowered = {rel: counts.get(rel, 0) for rel, allowed in base.items()
+               if in_scope(rel) and counts.get(rel, 0) < allowed}
+    if lowered and not args.check:
+        for rel, n in lowered.items():
+            if n:
+                base[rel] = n
+            else:
+                base.pop(rel)
+        path.write_text(json.dumps(dict(sorted(base.items())), indent=1) + "\n", encoding="utf-8")
+        print(f"Lowered the baseline for {len(lowered)} files; commit {path.name}.")
+    total = sum(base.values())
+    if grew:
+        print(f"Ratchet failed: {len(grew)} files gained comments.")
+        return 1
+    print(f"Ratchet ok: {total} comment blocks left in the baseline.")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("scan", "areas", "split", "merge", "report", "apply", "table"):
+    for name in ("scan", "areas", "split", "merge", "report", "apply", "table", "ratchet"):
         p = sub.add_parser(name)
         if name in ("report", "apply", "table"):
             p.add_argument("plan", nargs="?")
@@ -703,9 +811,14 @@ def main():
             p.add_argument("--max", type=int, default=400, help="split an area with more comments into parts")
         if name == "apply":
             p.add_argument("--force", action="store_true", help="delete even if an ADR file is missing")
+        if name == "ratchet":
+            p.add_argument("paths", nargs="*", help="check only these files, folders or globs (pre-commit)")
+            p.add_argument("--init", action="store_true", help="write the baseline from today's counts")
+            p.add_argument("--check", action="store_true", help="never write the baseline (CI)")
+            p.add_argument("--baseline", help=f"baseline file (default {BASELINE} at the root; commit it)")
     args = parser.parse_args()
     commands = {"scan": cmd_scan, "areas": cmd_areas, "split": cmd_split, "merge": cmd_merge,
-                "report": cmd_report, "apply": cmd_apply, "table": cmd_table}
+                "report": cmd_report, "apply": cmd_apply, "table": cmd_table, "ratchet": cmd_ratchet}
     return commands[args.cmd](args)
 
 
