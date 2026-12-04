@@ -1,4 +1,4 @@
-# screen-map
+# screens-map
 
 A Claude Code skill that maps every screen of an app. Starting from zero in any app project it checks the project, builds a screenshot tour (UI test), saves the shots into `screen-map/`, asks you what is unclear, and then builds an interactive page: a screen flow (one lane per area, arrows for "opens"), a tooltip per screen with all screenshots (light and dark, several OS versions) and a layout skeleton, and a component filter that lights every screen using a component.
 
@@ -13,7 +13,7 @@ Works for iOS (XCUITest), Android (instrumented tests, Maestro), web (Playwright
 
 ## Install
 
-Copy this folder to `~/.claude/skills/screen-map/` (all projects) or `<project>/.claude/skills/screen-map/` (one project). Then ask Claude, for example: "map every screen of this app".
+Copy this folder to `~/.claude/skills/screens-map/` (all projects) or `<project>/.claude/skills/screens-map/` (one project). Then ask Claude, for example: "map every screen of this app".
 
 ## Try the example
 

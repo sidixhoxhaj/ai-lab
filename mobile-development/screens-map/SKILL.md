@@ -1,9 +1,9 @@
 ---
-name: screen-map
+name: screens-map
 description: Build a clickable screen map of an app - a screenshot of every screen, laid out as a flow (which screen opens which), in light and dark and on several OS versions, with a "built from" view of the components each screen uses. Use when the user wants to map or screenshot every screen of an app, see the screen flow or sitemap of an app, do visual QA of all views in light/dark and across OS versions, or see which components are used where. Works for iOS, Android, web, Flutter and React Native.
 ---
 
-# screen-map
+# screens-map
 
 Turns an app into `screen-map/index.html`: one lane per area, a card per screen, arrows for "opens", a tooltip with all screenshots plus a layout skeleton, and a component filter. It starts from zero in any app project.
 

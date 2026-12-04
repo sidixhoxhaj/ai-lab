@@ -19,14 +19,14 @@ Skills for [Claude Code](https://claude.com/claude-code), grouped by category. E
 | Document Creation | `document-creation/` | |
 | Security | `security/` | |
 | Database | `database/` | |
-| Mobile Development | `mobile-development/` | [screen-map](mobile-development/screen-map/) |
+| Mobile Development | `mobile-development/` | [screens-map](mobile-development/screens-map/) |
 | Agent Architecture | `agent-architecture/` | |
 
 A category's folder is added with its first skill.
 
 ## The skills
 
-- **[screen-map](mobile-development/screen-map/)** (Mobile Development): screenshots every screen of an app, in light and dark and on several OS versions, and builds a clickable screen-flow page: one lane per area, arrows for what opens what, all screenshots of a screen side by side, and the components each screen is built from. Works for iOS, Android, web, Flutter and React Native.
+- **[screens-map](mobile-development/screens-map/)** (Mobile Development): screenshots every screen of an app, in light and dark and on several OS versions, and builds a clickable screen-flow page: one lane per area, arrows for what opens what, all screenshots of a screen side by side, and the components each screen is built from. Works for iOS, Android, web, Flutter and React Native.
 
 ## Install
 
@@ -34,7 +34,7 @@ Copy a skill's folder into `~/.claude/skills/` (for all your projects) or into a
 
 ```sh
 git clone https://github.com/sidixhoxhaj/skills.git
-cp -R skills/mobile-development/screen-map ~/.claude/skills/
+cp -R skills/mobile-development/screens-map ~/.claude/skills/
 ```
 
 Then ask Claude Code for it in plain words, for example "map every screen of this app".
