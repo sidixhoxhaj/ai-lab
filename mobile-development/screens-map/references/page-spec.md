@@ -29,6 +29,7 @@ Every behaviour and design decision of the page, as rules. The templates impleme
 - Logo (optional) and app name, "Screen Map" in muted text; a size slider (thumbnail width, default sits at about 30% of its range) and the search box. Header is sticky but ONLY this top row: transparent on the dotted canvas at the top; once scrolled it turns white with a bottom shadow and shows "› <current area>" after the title. The filter card scrolls away.
 
 ## Page behaviour
-- No `localStorage` or `sessionStorage` or cookies at all.
+- Two separate light/dark controls. The **page** has a sun/moon button at the top that sets `data-theme` on `<html>` (overriding the system); its choice is the only thing saved (`localStorage` key `screens-map-theme`); with none saved it follows the system. The **screenshots** have a "Screens: Light | Dark" switch on the right of the Components card's tab row; it changes only which variant the cards show, starts at the system setting and is not saved. It is hidden when only one appearance was captured; with no component scan the card keeps only this switch.
+- No other `localStorage`, `sessionStorage` or cookies.
 - The page always opens at the top: `history.scrollRestoration = "manual"`; a hash that is not a screen id is dropped. `#screen-id` opens that screen's tooltip.
 - `screens.js` missing: a one-line hint instead of the map.

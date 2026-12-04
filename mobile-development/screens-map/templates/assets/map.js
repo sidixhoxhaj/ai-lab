@@ -111,8 +111,12 @@
   }
 
   // The thumbnail follows the page's light or dark look, falling back to whichever shot exists.
+  // The cards show the light or the dark screenshots, chosen with the Screens switch in the Components card. It starts
+  // at the system's setting and is not saved. A missing shot falls back to whichever exists.
+  let shotMode = dark.matches ? "dark" : "light";
   function thumbs() {
-    const want = dark.matches ? "dark" : "light";
+    const want = shotMode;
+    for (const b of document.querySelectorAll(".shots-mode button")) b.setAttribute("aria-checked", String(b.dataset.mode === shotMode));
     const order = [...VARIANTS.filter((v) => v.mode === want), ...VARIANTS.filter((v) => v.mode !== want)].map((v) => v.id);
     for (const s of screens) {
       const v = order.find((k) => s.shots[k]);
@@ -333,7 +337,13 @@
     $("bar-chips").replaceChildren(...names(tier).map((n) => chip(n, users[n]?.length || 0)));
   }
   // No component scan yet (no ui.js, or nothing found): the Components card stays hidden.
-  if (Object.keys(UI.components || {}).length) buildBar(); else document.querySelector(".filter-wrap").hidden = true;
+  // No component scan yet: the card keeps only the Screens switch, and hides when that is hidden too.
+  if (Object.keys(UI.components || {}).length) buildBar();
+  else {
+    for (const el of [document.querySelector(".filter-title"), $("tabs"), $("bar-chips")]) el.hidden = true;
+    const switchHidden = () => $("shots-mode-wrap").hidden;
+    queueMicrotask(() => { if (switchHidden()) document.querySelector(".filter-wrap").hidden = true; });
+  }
 
   // Goes to a connected screen: scrolls its card into view and opens its tooltip there.
   function go(s) {
@@ -454,8 +464,28 @@
     if (hits[0]) { hits[0].el.classList.add("hit"); hits[0].el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); }
   });
 
-  dark.addEventListener("change", thumbs);
+  for (const b of document.querySelectorAll(".shots-mode button")) b.addEventListener("click", () => { shotMode = b.dataset.mode; thumbs(); });
+  // Only one appearance captured: no Screens switch.
+  const modes = new Set(VARIANTS.map((v) => v.mode));
+  if (!(modes.has("light") && modes.has("dark"))) $("shots-mode-wrap").hidden = true;
   thumbs();
+
+  // The page's own light/dark: the sun/moon button at the top. The choice is kept in this browser (the only thing the
+  // page stores); with none saved it follows the system.
+  const pageBtn = $("page-theme");
+  let saved = null;
+  try { saved = localStorage.getItem("screens-map-theme"); } catch {}
+  let pageDark = saved ? saved === "dark" : dark.matches;
+  const paintPage = () => {
+    document.documentElement.dataset.theme = pageDark ? "dark" : "light";
+    pageBtn.classList.toggle("is-dark", pageDark);
+    pageBtn.setAttribute("aria-label", `Page theme: switch to ${pageDark ? "light" : "dark"}`);
+  };
+  pageBtn.addEventListener("click", () => {
+    pageDark = !pageDark; paintPage();
+    try { localStorage.setItem("screens-map-theme", pageDark ? "dark" : "light"); } catch {}
+  });
+  paintPage();
   resize();
     // The page always opens at the top: no restored scroll position, and a link target that isn't a screen (an old
   // #area-… link, say) is dropped. index.html#<screen-id> still opens that screen's tooltip.

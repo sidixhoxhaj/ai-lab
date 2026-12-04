@@ -9,7 +9,7 @@ Works for iOS (XCUITest), Android (instrumented tests, Maestro), web (Playwright
 - Lanes per area, in the order you choose; cards the same height; a red dot on a card with missing shots, a grey "?" on a screen not yet linked to a view.
 - Click a card: a tooltip beside it with the view it is built from, one card per OS group (Light | Dark), and a Layout card (phone skeleton with the components in on-screen order).
 - Keyboard: left/right to follow the flow, up/down and numbers to pick among several, Enter, Esc.
-- Component filter (tier tabs, wrapping chips with counts); header size slider and search; light and dark; `index.html#<screen-id>` deep link. No storage of any kind.
+- Component filter (tier tabs, wrapping chips with counts) with a Screens Light | Dark switch for the cards' screenshots; header size slider, search and a sun/moon button for the page's own light/dark (the one setting it remembers); `index.html#<screen-id>` deep link.
 
 ## Install
 

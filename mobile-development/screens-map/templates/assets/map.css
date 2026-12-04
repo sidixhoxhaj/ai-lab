@@ -221,7 +221,8 @@ kbd { border-radius: 6px; box-shadow: 0 1px 0 var(--edge); }
    white with a shadow along its bottom edge, so the page reads as sliding under it. The Components card scrolls away. */
 header { transition: background-color 0.2s, box-shadow 0.2s; }
 header.scrolled { background: var(--lane); box-shadow: 0 1px 0 color-mix(in srgb, var(--rule) 60%, transparent), 0 8px 24px -6px rgb(0 0 0 / 0.14); }
-@media (prefers-color-scheme: dark) { header.scrolled { box-shadow: 0 1px 0 var(--rule), 0 10px 28px -6px rgb(0 0 0 / 0.6); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header.scrolled { box-shadow: 0 1px 0 var(--rule), 0 10px 28px -6px rgb(0 0 0 / 0.6); } }
+:root[data-theme="dark"] header.scrolled { box-shadow: 0 1px 0 var(--rule), 0 10px 28px -6px rgb(0 0 0 / 0.6); }
 .filter-wrap { padding: 4px 24px 0; }
 #filter { flex-basis: auto; }
 html { scroll-padding-top: 80px; }
@@ -266,3 +267,22 @@ html { scroll-padding-top: 80px; }
 /* App name in the header, and a logo that may be absent. */
 h1 .app-name { font-weight: 700; color: var(--ink); }
 .logo[hidden] { display: none; }
+
+/* The page's light/dark button at the top (data-theme on <html> overrides the system), and the screenshots' Light/Dark
+   switch on the right of the Components card's tab row. */
+.page-theme { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--rule); background: var(--lane);
+  color: var(--ink); box-shadow: var(--lift); cursor: pointer; padding: 0; }
+.page-theme svg { width: 17px; height: 17px; }
+.page-theme .moon { display: none; }
+.page-theme.is-dark .sun { display: none; }
+.page-theme.is-dark .moon { display: block; }
+.page-theme:hover { border-color: var(--accent); }
+.page-theme:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tab-right { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tab-right .status { margin: 0; }
+.shots-mode-wrap { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.shots-mode-wrap[hidden], .filter-title[hidden], .tabs[hidden], .chips[hidden] { display: none; }
+.shots-mode { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg); }
+.shots-mode button { font: inherit; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 7px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.shots-mode button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.shots-mode button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
