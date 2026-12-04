@@ -21,7 +21,7 @@ git clone https://github.com/sidixhoxhaj/skills.git
 cp -R skills/mobile-development/screens-map ~/.claude/skills/
 ```
 
-Then ask Claude Code for it in plain words, for example "map every screen of this app".
+Then ask Claude Code for it in plain words, for example "map every screen of this app", or paste the skill's [start prompt](mobile-development/screens-map/README.md#start-prompt).
 
 ## Licence
 

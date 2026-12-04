@@ -15,6 +15,28 @@ Works for iOS (XCUITest), Android (instrumented tests, Maestro), web (Playwright
 
 Copy this folder to `~/.claude/skills/screens-map/` (all projects) or `<project>/.claude/skills/screens-map/` (one project). Then ask Claude, for example: "map every screen of this app".
 
+## Start prompt
+
+Paste this into Claude Code at the root of your app's project. Fill in what you already know and delete the rest; anything left out is found in the code or asked.
+
+```text
+Use the screens-map skill to map every screen of this app.
+
+Go through the phases in order: check the project and report what you found, build the capture tool, run it, then ask me
+everything you can't settle from the code before you build the map. Don't build the map until I've answered.
+
+What I know already (optional):
+- Platform and OS versions to cover: <e.g. iOS 26 and the minimum, iOS 18>
+- Appearances: <light and dark>
+- Devices or simulators to use: <e.g. iPhone 17 Pro>
+- How to start the app with demo data: <launch argument, test account, or "find it">
+- Areas, in order: <e.g. Onboarding, Home, Library, Stats, Profile, Settings>
+- Brand: <app name, logo path, accent colour, or "read it from the app">
+- Where the tool and config should live: <e.g. Tools/>, and whether screens-map/ is committed: <yes/no>
+
+Run one simulator or emulator at a time.
+```
+
 ## Example
 
 A worked example (config, manifest lines, `views.json`, the resulting folder) is at the end of `references/data-formats.md`.
