@@ -15,7 +15,7 @@ screens-map/
   views.json          hand-kept: screen id -> view/component name
   assets/
     map.js  map.css  screens.js  ui.js
-    shots/<variant>/<screen-id>.png
+    shots/<variant>/<screen-id>.png   (identical shots stored once in shots/shared/)
 ```
 
 Read `references/workflow.md` first for the principles, `references/platforms.md` for the target platform, `references/data-formats.md` for schemas, `references/page-spec.md` only if you change the page. Scripts are in `scripts/`, the page in `templates/`, a working example in `examples/demo-app`.

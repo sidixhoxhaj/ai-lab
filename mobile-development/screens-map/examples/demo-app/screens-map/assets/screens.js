@@ -54,10 +54,10 @@ window.SCREEN_MAP = {
    "from": null,
    "via": null,
    "shots": {
-    "new-light": "assets/shots/new-light/home.png",
-    "new-dark": "assets/shots/new-dark/home.png",
-    "old-light": "assets/shots/old-light/home.png",
-    "old-dark": "assets/shots/old-dark/home.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "HomeScreen"
   },
@@ -67,10 +67,10 @@ window.SCREEN_MAP = {
    "from": "home",
    "via": "home.search",
    "shots": {
-    "new-light": "assets/shots/new-light/home-search.png",
-    "new-dark": "assets/shots/new-dark/home-search.png",
-    "old-light": "assets/shots/old-light/home-search.png",
-    "old-dark": "assets/shots/old-dark/home-search.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "SearchSheet"
   },
@@ -80,10 +80,10 @@ window.SCREEN_MAP = {
    "from": "home",
    "via": "home.profile",
    "shots": {
-    "new-light": "assets/shots/new-light/home-profile.png",
-    "new-dark": "assets/shots/new-dark/home-profile.png",
-    "old-light": "assets/shots/old-light/home-profile.png",
-    "old-dark": "assets/shots/old-dark/home-profile.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    }
   },
   {
@@ -92,10 +92,10 @@ window.SCREEN_MAP = {
    "from": null,
    "via": null,
    "shots": {
-    "new-light": "assets/shots/new-light/library.png",
-    "new-dark": "assets/shots/new-dark/library.png",
-    "old-light": "assets/shots/old-light/library.png",
-    "old-dark": "assets/shots/old-dark/library.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "LibraryScreen"
   },
@@ -105,10 +105,10 @@ window.SCREEN_MAP = {
    "from": "library",
    "via": "library.row.0",
    "shots": {
-    "new-light": "assets/shots/new-light/library-item.png",
-    "new-dark": "assets/shots/new-dark/library-item.png",
-    "old-light": "assets/shots/old-light/library-item.png",
-    "old-dark": "assets/shots/old-dark/library-item.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "ItemScreen"
   },
@@ -118,9 +118,9 @@ window.SCREEN_MAP = {
    "from": "library-item",
    "via": "item.edit",
    "shots": {
-    "new-light": "assets/shots/new-light/library-item-edit.png",
-    "new-dark": "assets/shots/new-dark/library-item-edit.png",
-    "old-light": "assets/shots/old-light/library-item-edit.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "ItemScreen"
   },
@@ -130,10 +130,10 @@ window.SCREEN_MAP = {
    "from": null,
    "via": null,
    "shots": {
-    "new-light": "assets/shots/new-light/settings.png",
-    "new-dark": "assets/shots/new-dark/settings.png",
-    "old-light": "assets/shots/old-light/settings.png",
-    "old-dark": "assets/shots/old-dark/settings.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "SettingsScreen"
   },
@@ -143,10 +143,10 @@ window.SCREEN_MAP = {
    "from": "settings",
    "via": "settings.theme",
    "shots": {
-    "new-light": "assets/shots/new-light/settings-theme.png",
-    "new-dark": "assets/shots/new-dark/settings-theme.png",
-    "old-light": "assets/shots/old-light/settings-theme.png",
-    "old-dark": "assets/shots/old-dark/settings-theme.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    },
    "view": "ThemeScreen"
   },
@@ -156,10 +156,10 @@ window.SCREEN_MAP = {
    "from": "settings",
    "via": "settings.about",
    "shots": {
-    "new-light": "assets/shots/new-light/settings-about.png",
-    "new-dark": "assets/shots/new-dark/settings-about.png",
-    "old-light": "assets/shots/old-light/settings-about.png",
-    "old-dark": "assets/shots/old-dark/settings-about.png"
+    "new-light": "assets/shots/shared/f38efc400fb4.png",
+    "new-dark": "assets/shots/shared/f38efc400fb4.png",
+    "old-light": "assets/shots/shared/f38efc400fb4.png",
+    "old-dark": "assets/shots/shared/f38efc400fb4.png"
    }
   }
  ]

@@ -14,6 +14,7 @@ references/data-formats.md). Writes, under <output> (default "screens-map"):
 import argparse
 import json
 import re
+import hashlib
 import shutil
 import struct
 import sys
@@ -117,14 +118,25 @@ def main() -> None:
     shots_out = assets / "shots"
     if shots_out.exists():
         shutil.rmtree(shots_out)
+    # Byte-identical screenshots (a placeholder, an unchanged splash) are stored once and shared.
+    digest = {}
+    for s in screens.values():
+        for png in s["shots"].values():
+            h = hashlib.sha256(Path(png).read_bytes()).hexdigest()
+            digest[str(png)] = h
+    uses = {}
+    for h in digest.values():
+        uses[h] = uses.get(h, 0) + 1
     copied = 0
     for s in screens.values():
         for vid, png in list(s["shots"].items()):
-            dest = shots_out / vid / f"{s['id']}.png"
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(png, dest)
+            h = digest[str(png)]
+            dest = shots_out / "shared" / f"{h[:12]}.png" if uses[h] > 1 else shots_out / vid / f"{s['id']}.png"
+            if not dest.exists():
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(png, dest)
+                copied += 1
             s["shots"][vid] = dest.relative_to(out).as_posix()  # relative to index.html
-            copied += 1
 
     used = [a for a in areas if any(s["group"] == a["name"] for s in screens.values())]
     app = dict(cfg.get("app", {}))

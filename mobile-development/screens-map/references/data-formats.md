@@ -54,6 +54,7 @@ window.SCREEN_MAP = {
   areas: [{name, color?}],                            // lane order, only areas that have screens
   variants: [{id, group, groupLabel, mode, label?}],
   screens: [{id, group, from, via, shots: {variantId: "assets/shots/<variant>/<id>.png"}, view?}]
+  (byte-identical screenshots are stored once, as "assets/shots/shared/<hash>.png", and every screen that has it points there)
 };
 ```
 ## ui.js

@@ -30,6 +30,8 @@ def draw(name, dark, old):
         rows.append(row)
     return rows
 
+PLACEHOLDER = draw("placeholder", 0, 0)
+
 # (name, parent, via, which variants lack it)
 TOUR = [
     ("home", None, None), ("home-search", "home", "home.search"), ("home-profile", "home", "home.profile"),
@@ -42,7 +44,8 @@ for vid, d, dark, old in [("new-light", "new/light", 0, 0), ("new-dark", "new/da
     lines = []
     for n, (name, parent, via) in enumerate(TOUR, 1):
         if (vid, name) in MISSING: continue
-        png(out / f"{n:02d}-{name}.png", draw(name, dark, old))
+        # One placeholder for every screen and variant: the builder stores it once, so the demo ships a single PNG.
+        png(out / f"{n:02d}-{name}.png", PLACEHOLDER)
         e = {"n": f"{n:02d}", "name": name}
         if parent: e["from"] = parent
         if via: e["via"] = via
