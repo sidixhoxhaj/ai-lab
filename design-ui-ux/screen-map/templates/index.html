@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Map</title>
+<link rel="stylesheet" href="assets/map.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <img class="logo" id="logo" src="" alt="" width="34" height="34">
+    <div class="title-text">
+      <h1><span class="app-name" id="app-name"></span> <span>Screen Map</span><span class="where" id="where" aria-live="polite"></span></h1>
+    </div>
+  </div>
+  <div class="tools">
+    <label class="size"><span>Size</span> <input type="range" id="size" min="56" max="223" value="106" aria-label="Thumbnail size"></label>
+    <input type="search" id="find" placeholder="Find a screen" aria-label="Find a screen">
+  </div>
+</header>
+<div class="filter-wrap">
+  <nav id="filter" aria-label="Filter screens by component">
+    <div class="tabrow">
+      <span class="filter-title">Components</span>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <p class="status" id="status" hidden><span id="status-text"></span><button type="button" id="status-clear">Clear</button></p>
+    </div>
+    <div class="chips" id="bar-chips"></div>
+  </nav>
+</div>
+<main id="lanes"></main>
+<div id="tip" role="tooltip" hidden>
+  <div class="tip-head">
+    <h2 id="tip-title"></h2>
+    <button type="button" id="tip-close" aria-label="Close">×</button>
+  </div>
+  <p class="sub" id="tip-from"></p>
+  <div class="built" id="tip-built"></div>
+  <p class="missing" id="tip-missing" hidden></p>
+  <div class="grid" id="tip-grid"></div>
+  <div id="pick" role="listbox" aria-label="Screens this one opens" hidden></div>
+  <nav class="keys" id="tip-keys" aria-label="Connected screens"></nav>
+</div>
+<script src="assets/screens.js"></script>
+<script src="assets/ui.js"></script>
+<script src="assets/map.js"></script>
+</body>
+</html>

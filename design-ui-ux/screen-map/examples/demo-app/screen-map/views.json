@@ -1,0 +1,9 @@
+{
+  "home": "HomeScreen",
+  "home-search": "SearchSheet",
+  "library": "LibraryScreen",
+  "library-item": "ItemScreen",
+  "library-item-edit": "ItemScreen",
+  "settings": "SettingsScreen",
+  "settings-theme": "ThemeScreen"
+}

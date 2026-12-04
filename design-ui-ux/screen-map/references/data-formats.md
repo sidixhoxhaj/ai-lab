@@ -1,0 +1,67 @@
+# Data formats
+
+All paths in `screens.js` are relative to `index.html`.
+
+## Config: `screen-map.config.json`
+Keep it beside the capture scripts (not under `screen-map/`). Scripts take `--config <file> --root <project root>`; paths in it are relative to the root.
+
+```json
+{
+  "output": "screen-map",
+  "shots": "build/screens",
+  "app": { "name": "My App", "logo": "path/to/logo.svg", "accent": "#5f8a00" },
+  "variants": [
+    { "id": "new-light", "group": "new", "groupLabel": "iOS 26+", "mode": "light", "dir": "new/light" },
+    { "id": "new-dark",  "group": "new", "groupLabel": "iOS 26+", "mode": "dark",  "dir": "new/dark" }
+  ],
+  "areas": [ { "name": "Home", "prefixes": ["home"], "color": "#3b7bd6" } ],
+  "root_via_prefixes": ["tab."],
+  "scan": {
+    "adapter": "swiftui | compose | react | flutter",
+    "source_roots": ["App"],
+    "component_roots": [ { "path": "Packages/UI/Sources", "tier_by_folder": {"Atoms":"atom"}, "default_tier": "helper", "exclude_folders": ["Gallery"] } ],
+    "extra_component_files": [ { "path": "App/Shell/Popups.swift", "tier": "helper" } ],
+    "tiers": [ {"id":"atom","label":"Atoms"}, {"id":"modifier","label":"Modifiers"}, {"id":"helper","label":"Helpers"} ],
+    "modifier_tier": "modifier",
+    "ignore_components": ["body()"],
+    "screen_suffixes": ["Screen","Sheet"], "extra_screens": [],
+    "frames": [ ["pageChrome", "Page frame"] ], "default_frame": "Own layout",
+    "wrappers": "^(pageChrome|sheetRoot)\\b|Popup\\(\\)$"
+  }
+}
+```
+- `variants`: the order is the tooltip order. A card per `group`; a figure per variant; `mode` is `light` or `dark` (the thumbnail follows the page's scheme). `dir` is the folder under `shots`. `label` overrides the caption.
+- `areas`: lane order; first matching `prefixes` entry wins; unmatched screens go to "Other". `color` optional (else a palette by index).
+- `root_via_prefixes`: a screen opened by a control with this prefix (tab taps) has no parent.
+- `app.logo` and `app.accent` are optional.
+- Tier ids are free; tier N (position in `tiers`) takes colour pair N (8 pairs, then wraps). A component not in a tier folder falls to `helper` (or the last tier).
+
+## manifest.jsonl (one per variant folder, written by the capture test)
+One JSON object per line, per screen shot (not for `-scrolled` copies):
+`{"n":"07","name":"library-item","from":"library","via":"library.row.0"}`
+`from` is absent for the first screen of a launch; `via` is the control tapped (absent when none).
+
+## Shots
+`<shots>/<dir>/NN-name.png`. `NN-` is stripped to give the screen id (`name`); `name-scrolled.png` is ignored by the map.
+
+## views.json (hand-kept)
+`{ "screen-id": "ViewOrComponentName" }`. A screen missing here shows a grey "?"; a name with no entry in `ui.js` also shows "?".
+
+## screens.js
+```js
+window.SCREEN_MAP = {
+  date, app: {name, logo, accent}, aspect: [w, h],   // from the first PNG
+  areas: [{name, color?}],                            // lane order, only areas that have screens
+  variants: [{id, group, groupLabel, mode, label?}],
+  screens: [{id, group, from, via, shots: {variantId: "assets/shots/<variant>/<id>.png"}, view?}]
+};
+```
+## ui.js
+```js
+window.UI_MAP = {
+  date, tiers: [{id, label}], wrappers: "<JS regex source>" | null,
+  components: { Name: {tier, file} },        // "name()" for modifiers / extension functions
+  views: { ViewName: {file, frame, uses: [component names in code order], parts: [own sub-views]} }
+};
+```
+`wrappers`: component names matching this are shown as small tags in the frame band, not as blocks.
