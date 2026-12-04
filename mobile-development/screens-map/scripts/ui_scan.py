@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scans an app's source for which shared components each screen view uses, and writes <output>/assets/ui.js.
 
-    ui_scan.py --config screen-map.config.json [--root PROJECT_ROOT]
+    ui_scan.py --config screens-map.config.json [--root PROJECT_ROOT]
 
 It reads the shared component library (the "component_roots"; a folder name can give the tier), then reads the app
 source ("source_roots") and, for each screen view (a view whose name ends in one of "screen_suffixes", or is listed
@@ -250,14 +250,14 @@ def ordered_uses(root_name: str, comps: dict, text_of: dict, known: set, roots: 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--config", required=True, help="screen-map.config.json")
+    ap.add_argument("--config", required=True, help="screens-map.config.json")
     ap.add_argument("--root", default=".", help="project root; paths in the config are relative to it")
     args = ap.parse_args()
     root = Path(args.root).resolve()
     cfg_all = json.loads(Path(args.config).read_text())
     cfg = cfg_all.get("scan", {})
     adapter = ADAPTERS[cfg.get("adapter", "swiftui")]()
-    out_path = root / cfg_all.get("output", "screen-map") / "assets" / "ui.js"
+    out_path = root / cfg_all.get("output", "screens-map") / "assets" / "ui.js"
 
     comps = collect_components(cfg, root, adapter)
     text_of: dict = {}

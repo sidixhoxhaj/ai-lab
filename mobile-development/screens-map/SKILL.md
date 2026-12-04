@@ -5,12 +5,12 @@ description: Build a clickable screen map of an app - a screenshot of every scre
 
 # screens-map
 
-Turns an app into `screen-map/index.html`: one lane per area, a card per screen, arrows for "opens", a tooltip with all screenshots plus a layout skeleton, and a component filter. It starts from zero in any app project.
+Turns an app into `screens-map/index.html`: one lane per area, a card per screen, arrows for "opens", a tooltip with all screenshots plus a layout skeleton, and a component filter. It starts from zero in any app project.
 
 Output in the target project (only these two files at the top; everything else under `assets/`):
 
 ```
-screen-map/
+screens-map/
   index.html
   views.json          hand-kept: screen id -> view/component name
   assets/
@@ -28,7 +28,7 @@ Do the phases in order. Do not build the map (phase 4) before the user has answe
 1. **Build the capture tool.** One test per area, fresh launch each, stable ids, skip-with-a-log-line instead of failing, numbered shots `NN-name.png`, a `manifest.jsonl` of "screen B was opened from screen A via control X" kept with a STACK of open screens. A runner script loops variants (OS x appearance), one device at a time. Put it next to the project's own test/tool conventions. Start from `scripts/examples/`.
 2. **Run and check.** Run it, count shots and skips, re-run only failed test methods. Known harness issues are in `references/workflow.md`.
 3. **Ask the user** everything the code cannot decide (checklist in `references/workflow.md`): area grouping and order, screen names, which screens are the same view, variant labels, brand name/logo, component tier naming, what counts as a wrapper. Ask only what you cannot resolve from the code. Wait for answers.
-4. **Build the data.** Write `screen-map.config.json` from the answers (see `references/data-formats.md`), then run `scripts/screen_map.py --init` (shots, manifest, views.json, `assets/screens.js`) and `scripts/ui_scan.py` (`assets/ui.js`). Fill `views.json` by hand from the code.
+4. **Build the data.** Write `screens-map.config.json` from the answers (see `references/data-formats.md`), then run `scripts/screens_map.py --init` (shots, manifest, views.json, `assets/screens.js`) and `scripts/ui_scan.py` (`assets/ui.js`). Fill `views.json` by hand from the code.
 5. **The page.** `--init` copied `templates/index.html`, `map.js`, `map.css`. Nothing app-specific is hard-coded in them: name, logo, areas, variants, tiers and wrappers all come from `screens.js` and `ui.js`. Do not edit the templates unless the user asks for a behaviour change; if so, follow `references/page-spec.md`.
 6. **Verify.** Headless-Chrome screenshots and a click/key test (see `references/workflow.md`, Phase 6). Report counts: screens, shots, skips, screens without a view (`?`), screens with missing shots (red dot).
 

@@ -2,14 +2,14 @@
 // One lane per area. In a lane the flow runs left to right: a screen, an arrow, the screen it opens. A run of
 // screens is one straight row; where a screen opens several, the flow branches downwards.
 // Click a screen for a tooltip with its screenshots (one card per variant group, Light | Dark) and a Layout card.
-// Data: screens.js (window.SCREEN_MAP, written by scripts/screen_map.py) and ui.js (window.UI_MAP, written by
+// Data: screens.js (window.SCREEN_MAP, written by scripts/screens_map.py) and ui.js (window.UI_MAP, written by
 // scripts/ui_scan.py: each screen's view, its frame and the components it uses). Everything app-specific
 // (name, areas, variants, tiers, wrappers) comes from those two files; see references/data-formats.md.
 (() => {
   const data = window.SCREEN_MAP;
   const $ = (id) => document.getElementById(id);
   if (!data) {
-    $("lanes").textContent = "No assets/screens.js yet. Run the capture tour, then scripts/screen_map.py.";
+    $("lanes").textContent = "No assets/screens.js yet. Run the capture tour, then scripts/screens_map.py.";
     return;
   }
   const UI = window.UI_MAP || { components: {}, views: {} };

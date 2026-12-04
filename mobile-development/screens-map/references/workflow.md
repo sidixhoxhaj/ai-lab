@@ -38,16 +38,16 @@ Show what you found, then ask only what the code cannot decide. Wait for answers
 7. What counts as a **wrapper** (shown as a small tag in the frame band, not a block): page-level modifiers and popup presenters.
 8. Frames: which template helper a screen calls decides its "frame" label (for example "Page frame", "Sheet root").
 9. Anything the scan could not decide (types with the same name in two places, screens only reachable through a closure).
-10. Where the config and capture scripts should live, and whether `screen-map/` is committed or git-ignored.
+10. Where the config and capture scripts should live, and whether `screens-map/` is committed or git-ignored.
 
 ## Phase 4: Build the data
-1. Write `screen-map.config.json` (schema: `data-formats.md`).
-2. `python3 scripts/screen_map.py --config <cfg> --root <project> --init` collects the shots and manifests, drops cross-area parents and tab-opened parents, copies shots to `screen-map/assets/shots/<variant>/<id>.png`, writes `assets/screens.js`, creates `views.json` if missing, copies the page templates.
+1. Write `screens-map.config.json` (schema: `data-formats.md`).
+2. `python3 scripts/screens_map.py --config <cfg> --root <project> --init` collects the shots and manifests, drops cross-area parents and tab-opened parents, copies shots to `screens-map/assets/shots/<variant>/<id>.png`, writes `assets/screens.js`, creates `views.json` if missing, copies the page templates.
 3. Fill `views.json` (screen id -> view name) by reading the code. It lists screens without a view.
 4. `python3 scripts/ui_scan.py --config <cfg> --root <project>` writes `assets/ui.js`: components with tier and file; views with frame, ordered `uses`, and `parts` (the screen's own sub-views, shown for screens that use no shared components). Check the output is not thin; report scan limits.
 
 ## Phase 5: The page
-Already in place from `--init`. Open `screen-map/index.html` (works from `file://`). Adjust only config/data, not the templates, unless asked. To pick up template improvements later use `--update-template`.
+Already in place from `--init`. Open `screens-map/index.html` (works from `file://`). Adjust only config/data, not the templates, unless asked. To pick up template improvements later use `--update-template`.
 
 ## Phase 6: Verify
 - Headless Chrome screenshot: `"<chrome>" --headless=new --disable-gpu --window-size=1500,1000 --virtual-time-budget=8000 --screenshot=OUT.png file://.../index.html`. A deep link `index.html#<screen-id>` opens that tooltip.

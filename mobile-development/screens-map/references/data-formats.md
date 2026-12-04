@@ -2,12 +2,12 @@
 
 All paths in `screens.js` are relative to `index.html`.
 
-## Config: `screen-map.config.json`
-Keep it beside the capture scripts (not under `screen-map/`). Scripts take `--config <file> --root <project root>`; paths in it are relative to the root.
+## Config: `screens-map.config.json`
+Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--config <file> --root <project root>`; paths in it are relative to the root.
 
 ```json
 {
-  "output": "screen-map",
+  "output": "screens-map",
   "shots": "build/screens",
   "app": { "name": "My App", "logo": "path/to/logo.svg", "accent": "#5f8a00" },
   "variants": [

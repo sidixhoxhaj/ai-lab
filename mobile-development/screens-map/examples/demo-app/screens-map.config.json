@@ -1,5 +1,5 @@
 {
-  "output": "screen-map",
+  "output": "screens-map",
   "shots": "build/screens",
   "app": { "name": "Demo App", "logo": null, "accent": null },
   "variants": [
