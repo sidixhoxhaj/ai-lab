@@ -28,7 +28,7 @@ A worked example (config, manifest lines, `views.json`, the resulting folder) is
 
 ## Layout
 
-`SKILL.md` workflow, `references/` (workflow, page-spec, platforms, data-formats), `templates/` (the page), `scripts/` (`screens_map.py`, `ui_scan.py`, `examples/` for the capture runners).
+`SKILL.md` workflow, `references/` (workflow, page-spec, platforms, data-formats), `templates/` (the page), `scripts/` (`screens_map.py`, `ui_scan.py`).
 
 ## Licence
 

@@ -21,7 +21,23 @@ Principles of the tour test:
 - **manifest.jsonl of edges, kept with a STACK of open screens.** Each shot pushes its name; its `from` is the stack top *before* the push; `via` is the control tapped since the last shot. Every helper that goes back, closes, dismisses or cancels pops (never below one: the first screen of a launch has no parent). A page that could not be captured still pushes (so the later pop stays balanced). Reset the stack and `via` at the start of every test method.
 - Helpers to write (names are suggestions): `tapTarget` (wait, scroll into reach, tap, set `via`, skip with a log line), `go` (tap + capture), `tap` (tap without capture), `capture`/`shot` (wait for a marker element, save, record edge), `scrollShot`, `leave` (back/cancel/swipe), `closePopup`, `leaveSheet`, `dismissMenu`, `settingsRow`-style helper for long lists.
 - **Runner script**: loops variants (OS x appearance); boots one device, switches appearance, passes the output dir to the test, writes to a temp/build folder (`build/screens/<os>/<mode>/`), prints shot and skip counts, shuts the device down before the next one. Never hard-code device ids: take them from env vars.
-- Start from `scripts/examples/` (iOS runner + XCUITest helpers, Android runner + tour sketch). Per platform details: `platforms.md`.
+- Per platform details (test framework, screenshots, appearance and boot commands): `platforms.md`.
+- The core of the tour, in any language:
+
+```
+open = []                      # screens open now, last on top
+via = null                     # id of the control tapped since the last shot
+next = 1                       # shot number, runs on across the whole tour
+
+setUp():         open = []; via = null              # each test method is a fresh launch
+tap(id):         find id (skip with a log line if missing or not tappable); tap; via = id
+shot(name):      write "<NN>-<name>.png"; append {n, name, from: open.last, via} to manifest.jsonl
+                 (not for "-scrolled" copies); open.push(name); via = null; next += 1
+skipped(name):   log "TOUR SKIP: <name> - <reason>"; open.push(name)   # the close that follows still pops
+closed():        if open.length > 1: open.pop()     # every back / cancel / dismiss / close-menu helper calls it
+```
+
+  A screen's parent on the map is whatever was on top of `open` when it was saved, so a page reached from Settings links to Settings even after other pages were opened and closed before it.
 
 ## Phase 2: Run and check
 Run all variants. Check: shot count per variant should match; list the `TOUR SKIP` lines; re-run only the failed test methods (`-only-testing:Target/Class/testMethod`), not the whole tour. Compare variants' counts; a screen missing in one variant gets a red dot on the map, which is acceptable but should be explained.
