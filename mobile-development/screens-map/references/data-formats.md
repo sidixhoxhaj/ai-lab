@@ -9,7 +9,12 @@ Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--c
 {
   "output": "screens-map",
   "shots": "build/screens",
-  "app": { "name": "My App", "logo": "path/to/logo.svg", "accent": "#5f8a00" },
+  "app": { "name": "My App", "logo": "path/to/logo.svg" },
+  "theme": {
+    "light": { "accent": "#5f8a00", "bg": "#f4f5f1", "card": "#ffffff", "ink": "#16190f" },
+    "dark":  { "accent": "#c6f24e", "bg": "#0f120c", "card": "#1a1e15", "ink": "#eef2e6" },
+    "areas": ["#5f8a00", "#e0541f"]
+  },
   "variants": [
     { "id": "new-light", "group": "new", "groupLabel": "iOS 26+", "mode": "light", "dir": "new/light" },
     { "id": "new-dark",  "group": "new", "groupLabel": "iOS 26+", "mode": "dark",  "dir": "new/dark" }
@@ -35,6 +40,13 @@ Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--c
 - `root_via_prefixes`: a screen opened by a control with this prefix (tab taps) has no parent.
 - `app.logo` and `app.accent` are optional.
 - Tier ids are free; tier N (position in `tiers`) takes colour pair N (8 pairs, then wraps). A component not in a tier folder falls to `helper` (or the last tier).
+
+## Theme (`theme` in the config → `assets/theme.css`)
+Every colour of the page comes from `assets/theme.css`, which `screens_map.py` writes on each run; `map.css` holds no colour values. Tokens, per `light` and `dark`: `accent`, `bg` (page), `lane` (lane and panel background), `card`, `ink` (text), `muted`, `line`, `rule` (hairlines), `edge` (card borders and arrows, one colour), `dots` (canvas dots), `alert` (missing-shot dot), `unlinked` (the "?" marker), and optionally `focus` and `accent-soft`.
+- Anything left out keeps the neutral default; `focus` follows `accent`; `accent-soft` is the accent blended into `bg`.
+- `areas` (list, in lane order, or an object by area name) sets lane colours; without it they are spread evenly around the accent's hue, lighter in dark mode. A colour on an area in `areas[]` of the config wins over both.
+- Tier colours (component chips) are a fixed, readable set of eight pairs per mode.
+Fill it from the app's own palette (Phase 0) and confirm it with the user (Phase 3).
 
 ## manifest.jsonl (one per variant folder, written by the capture test)
 One JSON object per line, per screen shot (not for `-scrolled` copies):
@@ -77,7 +89,8 @@ A small iOS app with three areas, mapped on its newest and its minimum supported
 {
   "output": "screens-map",
   "shots": "build/screens",
-  "app": { "name": "Example", "logo": null, "accent": null },
+  "app": { "name": "Example", "logo": null },
+  "theme": { "light": { "accent": "#2f6bff" }, "dark": { "accent": "#7fa4ff" } },
   "variants": [
     { "id": "latest-light",  "group": "latest",  "groupLabel": "iOS 26+", "mode": "light", "dir": "latest/light" },
     { "id": "latest-dark",   "group": "latest",  "groupLabel": "iOS 26+", "mode": "dark",  "dir": "latest/dark" },

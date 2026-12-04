@@ -31,7 +31,6 @@
   const WRAPPERS = UI.wrappers ? new RegExp(UI.wrappers) : null;
   document.documentElement.style.setProperty("--aspect", String(1 / ASPECT));
   document.documentElement.style.setProperty("--shot-k", String(1 / ((VARIANTS.length + 1) * (1 / ASPECT))));
-  if (app.accent) { document.documentElement.style.setProperty("--accent", app.accent); document.documentElement.style.setProperty("--focus", app.accent); }
   // Header: logo, name, page title.
   document.title = `${app.name ? app.name + " " : ""}Screen Map`;
   $("app-name").textContent = app.name || "";
@@ -333,7 +332,8 @@
     }));
     $("bar-chips").replaceChildren(...names(tier).map((n) => chip(n, users[n]?.length || 0)));
   }
-  buildBar();
+  // No component scan yet (no ui.js, or nothing found): the Components card stays hidden.
+  if (Object.keys(UI.components || {}).length) buildBar(); else document.querySelector(".filter-wrap").hidden = true;
 
   // Goes to a connected screen: scrolls its card into view and opens its tooltip there.
   function go(s) {

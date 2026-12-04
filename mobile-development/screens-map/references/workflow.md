@@ -11,6 +11,12 @@ Read the repo; do not ask what you can find. Write down:
 - Simulators/emulators available. **Memory: run one simulator/emulator at a time**; shut each down before booting the next.
 - Where the project keeps tools/tests, to place the capture code and the config.
 - Where shared components live (for the component scan) and whether they are organised in tiers (atomic design or other).
+- **The app's palette**, so the map looks like part of the app (it goes in the config's `theme` block; see `data-formats.md`). Read it, don't guess:
+  - iOS: the asset catalog's `AccentColor.colorset` and named colours (`*.colorset/Contents.json`, light and dark appearances), or the app's theme/token code (a `Theme`, `Palette` or `Color` extension).
+  - Android: `res/values/colors.xml` and `values-night/colors.xml`, the Material theme (`themes.xml`, or a Compose `lightColorScheme` / `darkColorScheme`).
+  - Web: CSS custom properties on `:root`, the Tailwind config's `theme.colors`, or a design-tokens file.
+  - Flutter: `ThemeData` / `ColorScheme` (light and dark). React Native: the theme object or styled-components theme.
+  - Note the accent (primary/brand colour), the background, surface/card and text colours, for light and dark, and any colours the app gives its own areas (for lane colours).
 
 ## Phase 1: Capture tool
 Principles of the tour test:
@@ -49,12 +55,13 @@ Show what you found, then ask only what the code cannot decide. Wait for answers
 2. Screen names: any id that should read differently on the card? (Card title = id with the area prefix removed.)
 3. Which screens are the same view (several states of one view) so `views.json` maps them to one name; any shot that is a menu, popup or state rather than a screen.
 4. Variants and their labels; which OS group label to show (for example "iOS 26+" for the newest and "iOS 18" for the minimum, or "Android 15", "Chrome").
-5. App name and logo (optional), accent colour (optional).
-6. Component tiers: does the codebase use atomic design (atoms/molecules/organisms/templates) or another naming? Which folders are the shared library? Are view modifiers / extension functions a separate tier ("Modifiers")?
-7. What counts as a **wrapper** (shown as a small tag in the frame band, not a block): page-level modifiers and popup presenters.
-8. Frames: which template helper a screen calls decides its "frame" label (for example "Page frame", "Sheet root").
-9. Anything the scan could not decide (types with the same name in two places, screens only reachable through a closure).
-10. Where the config and capture scripts should live, and whether `screens-map/` is committed or git-ignored.
+5. App name and logo (optional).
+6. **Colours**: show the palette you found ("accent #5f8a00 / dark #c6f24e, background #f4f5f1, cards #ffffff, text #16190f; Workout lime, Activity orange") and ask to confirm or change it. If you found nothing, ask for an accent; with none, the neutral default is used.
+7. Component tiers: does the codebase use atomic design (atoms/molecules/organisms/templates) or another naming? Which folders are the shared library? Are view modifiers / extension functions a separate tier ("Modifiers")?
+8. What counts as a **wrapper** (shown as a small tag in the frame band, not a block): page-level modifiers and popup presenters.
+9. Frames: which template helper a screen calls decides its "frame" label (for example "Page frame", "Sheet root").
+10. Anything the scan could not decide (types with the same name in two places, screens only reachable through a closure).
+11. Where the config and capture scripts should live, and whether `screens-map/` is committed or git-ignored.
 
 ## Phase 4: Build the data
 1. Write `screens-map.config.json` (schema: `data-formats.md`).
