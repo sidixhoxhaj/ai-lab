@@ -6,23 +6,7 @@ Skills for [Claude Code](https://claude.com/claude-code), grouped by category. E
 
 | Category | Folder | Skills |
 |---|---|---|
-| Web Development | `web-development/` | |
-| Backend & APIs | `backend-apis/` | |
-| DevOps & Infrastructure | `devops-infrastructure/` | |
-| Code Quality & Testing | `code-quality-testing/` | |
-| AI/ML Development | `ai-ml-development/` | |
-| Data Science | `data-science/` | |
-| Content & Marketing | `content-marketing/` | |
-| SEO & Growth | `seo-growth/` | |
-| Design & UI/UX | `design-ui-ux/` | |
-| Productivity | `productivity/` | |
-| Document Creation | `document-creation/` | |
-| Security | `security/` | |
-| Database | `database/` | |
 | Mobile Development | `mobile-development/` | [screens-map](mobile-development/screens-map/) |
-| Agent Architecture | `agent-architecture/` | |
-
-A category's folder is added with its first skill.
 
 ## The skills
 
