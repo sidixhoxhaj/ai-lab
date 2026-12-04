@@ -71,7 +71,7 @@ window.UI_MAP = {
 
 A small iOS app with three areas, mapped on its newest and its minimum supported OS, each in light and dark. Use it to see how the pieces fit; write the real values from the project and the user's answers.
 
-`screens-map.config.json` (the `scan` block is in "Component scan" above):
+`screens-map.config.json` (add the `scan` block as in "Config" above):
 
 ```json
 {
