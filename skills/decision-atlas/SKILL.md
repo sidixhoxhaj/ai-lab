@@ -1,6 +1,8 @@
 ---
 name: decision-atlas
 description: Move everything written in code comments into architecture decision records (ADRs), one ADR per area of the code, and keep code free of comments from then on. Scans every comment in the repo, proposes the areas (path sets, one ADR each) for the user to accept, splits the comments into one batch per area, sorts each batch (knowledge -> a line in an area's ADR, noise -> deleted), proposes the result, and after the user accepts writes the ADRs, deletes the comments, builds the "By area" index, adds hooks so Claude reads a file's ADRs before every edit, writes the no-comments rule into CLAUDE.md or AGENTS.md, and adds a ratchet lint so the comment count can only fall. Stale comments are deleted, comments that excuse a hack are deleted and filed as issues. Use to set this up in a repo, before editing code in a repo that has the index, or when a change might go against an earlier decision. Any codebase and language: apps, web, back ends, libraries, infrastructure, monorepos.
+type: skill
+category: Software Development
 ---
 
 # decision-atlas
