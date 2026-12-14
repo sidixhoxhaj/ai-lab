@@ -110,14 +110,17 @@
     Object.assign(lane, { flow, svg, list, area, ai });
   }
 
-  // The thumbnail follows the page's light or dark look, falling back to whichever shot exists.
-  // The cards show the light or the dark screenshots, chosen with the Screens switch in the Components card. It starts
-  // at the system's setting and is not saved. A missing shot falls back to whichever exists.
+  // The cards show one variant's screenshots, chosen with the Screens switches in the Components card: the variant
+  // group (for example the OS version) and the appearance. Appearance starts at the system's setting, the group at the
+  // first one; neither is saved. A missing shot falls back to the same group's other appearance, then the same
+  // appearance in another group, then whichever exists.
   let shotMode = dark.matches ? "dark" : "light";
+  let shotGroup = GROUPS.length ? GROUPS[0][0] : null;
   function thumbs() {
-    const want = shotMode;
-    for (const b of document.querySelectorAll(".shots-mode button")) b.setAttribute("aria-checked", String(b.dataset.mode === shotMode));
-    const order = [...VARIANTS.filter((v) => v.mode === want), ...VARIANTS.filter((v) => v.mode !== want)].map((v) => v.id);
+    for (const b of document.querySelectorAll("#shots-appearance button")) b.setAttribute("aria-checked", String(b.dataset.mode === shotMode));
+    for (const b of document.querySelectorAll("#shots-group button")) b.setAttribute("aria-checked", String(b.dataset.group === shotGroup));
+    const rank = (v) => (v.group === shotGroup ? 0 : 2) + (v.mode === shotMode ? 0 : 1);
+    const order = [...VARIANTS].sort((a, b) => rank(a) - rank(b)).map((v) => v.id);
     for (const s of screens) {
       const v = order.find((k) => s.shots[k]);
       if (v) s.img.src = s.shots[v]; else s.img.parentElement.classList.add("none");
@@ -477,10 +480,25 @@
     if (hits[0]) { hits[0].el.classList.add("hit"); hits[0].el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); }
   });
 
-  for (const b of document.querySelectorAll(".shots-mode button")) b.addEventListener("click", () => { shotMode = b.dataset.mode; thumbs(); });
-  // Only one appearance captured: no Screens switch.
+  for (const b of document.querySelectorAll("#shots-appearance button")) b.addEventListener("click", () => { shotMode = b.dataset.mode; thumbs(); });
+  // One button per variant group, shown only when there are several groups.
+  if (GROUPS.length > 1) {
+    $("shots-group").replaceChildren(...GROUPS.map(([gid, title]) => {
+      const b = document.createElement("button");
+      Object.assign(b, { type: "button", textContent: title });
+      b.setAttribute("role", "radio");
+      b.dataset.group = gid;
+      b.addEventListener("click", () => { shotGroup = gid; thumbs(); });
+      return b;
+    }));
+    $("shots-group").hidden = false;
+  }
+  // Only one appearance captured: no appearance switch; with one group too, no Screens switches at all.
   const modes = new Set(VARIANTS.map((v) => v.mode));
-  if (!(modes.has("light") && modes.has("dark"))) $("shots-mode-wrap").hidden = true;
+  if (!(modes.has("light") && modes.has("dark"))) {
+    $("shots-appearance").hidden = true;
+    if (GROUPS.length < 2) $("shots-mode-wrap").hidden = true;
+  }
   thumbs();
 
   // The page's own light/dark: the sun/moon button at the top. The choice is kept in this browser (the only thing the

@@ -32,7 +32,8 @@
       <div class="tab-right">
         <p class="status" id="status" hidden><span id="status-text"></span><button type="button" id="status-clear">Clear</button></p>
         <div class="shots-mode-wrap" id="shots-mode-wrap"><span>Screens</span>
-          <div class="shots-mode" role="radiogroup" aria-label="Screenshots">
+          <div class="shots-mode" id="shots-group" role="radiogroup" aria-label="Screenshots: OS version" hidden></div>
+          <div class="shots-mode" id="shots-appearance" role="radiogroup" aria-label="Screenshots: appearance">
             <button type="button" role="radio" data-mode="light">Light</button>
             <button type="button" role="radio" data-mode="dark">Dark</button>
           </div>

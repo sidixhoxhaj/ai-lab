@@ -282,7 +282,7 @@ h1 .app-name { font-weight: 700; color: var(--ink); }
 .tab-right { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .tab-right .status { margin: 0; }
 .shots-mode-wrap { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
-.shots-mode-wrap[hidden], .filter-title[hidden], .tabs[hidden], .chips[hidden] { display: none; }
+.shots-mode-wrap[hidden], .shots-mode[hidden], .filter-title[hidden], .tabs[hidden], .chips[hidden] { display: none; }
 .shots-mode { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg); }
 .shots-mode button { font: inherit; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 7px; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .shots-mode button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
