@@ -282,8 +282,20 @@ h1 .app-name { font-weight: 700; color: var(--ink); }
 .tab-right { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .tab-right .status { margin: 0; }
 .shots-mode-wrap { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
-.shots-mode-wrap[hidden], .filter-title[hidden], .tabs[hidden], .chips[hidden] { display: none; }
+.shots-mode-wrap[hidden], .shots-mode[hidden], .filter-title[hidden], .tabs[hidden], .chips[hidden] { display: none; }
 .shots-mode { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg); }
 .shots-mode button { font: inherit; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 7px; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .shots-mode button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .shots-mode button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The Device switch in the header: a segmented control above everything else, one button per device. */
+.device { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--lane); box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+.device[hidden] { display: none; }
+.device button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 9px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.device button[aria-checked="true"] { background: var(--accent); color: var(--bg); }
+.device button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The Pose switch sits right of the Device switch: the same control, quieter, since it belongs to the device. */
+.switches { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pose button { font-weight: 500; font-size: 12px; padding: 5px 12px; }
+.pose button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }

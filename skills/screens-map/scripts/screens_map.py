@@ -13,6 +13,7 @@ references/data-formats.md). Writes, under <output> (default "screens-map"):
 """
 import argparse
 import json
+import os
 import re
 import hashlib
 import shutil
@@ -137,6 +138,13 @@ def main() -> None:
     if not any(a.get("fallback") for a in areas):
         areas = areas + [{"name": "Other", "prefixes": [], "fallback": True}]
     root_via = tuple(cfg.get("root_via_prefixes", ["tab."]))
+    # Devices (a phone, a tablet, a watch, a TV, a car screen...): each variant may name one. A device is its own map,
+    # so a screen is keyed by device and name, and its parent is looked up on the same device.
+    device_ids = list(dict.fromkeys(v.get("device", "") for v in variants))
+    multi = len(device_ids) > 1
+    labels = {d["id"]: d for d in cfg.get("devices", [])}
+    device_ids.sort(key=lambda d: list(labels).index(d) if d in labels else len(labels))
+    key = lambda dev, name: f"{dev}:{name}" if multi else name
 
     assets.mkdir(parents=True, exist_ok=True)
     if args.init or args.update_template:
@@ -151,9 +159,10 @@ def main() -> None:
 
     screens: dict = {}
     order: list = []
-    sizes = []
+    sizes = {}
     scrolled = 0
     for v in variants:
+        dev = v.get("device", "")
         folder = shots_in / v["dir"]
         if not folder.is_dir():
             print(f"variant {v['id']}: {folder} not found, skipped")
@@ -170,25 +179,30 @@ def main() -> None:
                 continue
             if name not in listed:
                 unlisted.append(name)
-            if name not in screens:
-                screens[name] = {"id": name, "group": area_of(name, areas), "from": None, "via": None, "shots": {}}
-                order.append(name)
-            screens[name]["shots"][v["id"]] = png
-            if not sizes:
-                sizes.append(png_size(png))
+            k = key(dev, name)
+            if k not in screens:
+                screens[k] = {"id": name, "group": area_of(name, areas), "from": None, "via": None, "shots": {}}
+                if multi:
+                    screens[k]["device"] = dev
+                order.append(k)
+            screens[k]["shots"][v["id"]] = png
+            if dev not in sizes:
+                sizes[dev] = png_size(png)
+            if (dev, v.get("pose", "")) not in sizes:
+                sizes[(dev, v.get("pose", ""))] = png_size(png)
         manifest = folder / "manifest.jsonl"
         if manifest.exists():
             for line in manifest.read_text().splitlines():
                 if not line.strip():
                     continue
                 e = json.loads(line)
-                s = screens.get(e.get("name"))
+                s = screens.get(key(dev, e.get("name")))
                 # The first variant that knows a parent wins; the others usually agree.
-                if s and s["from"] is None and e.get("from") in screens:
+                if s and s["from"] is None and key(dev, e.get("from")) in screens:
                     s["from"], s["via"] = e["from"], e.get("via")
                 # A state of another screen, captured after a fresh launch (an empty list, a rest day): it hangs off
                 # that screen with a dashed link instead of starting its own row.
-                if s and e.get("stateOf") in screens and e.get("stateOf") != s["id"] and not s.get("state"):
+                if s and key(dev, e.get("stateOf")) in screens and e.get("stateOf") != s["id"] and not s.get("state"):
                     s["from"], s["via"], s["state"] = e["stateOf"], None, True
         if unlisted:
             print(f"variant {v['id']}: {len(unlisted)} shots have no manifest line, so no parent: {', '.join(unlisted)}")
@@ -196,19 +210,24 @@ def main() -> None:
     # A root control (a tab tap) starts a new branch at its area; a parent in another area is dropped, so every
     # lane starts with its own first screens.
     for s in screens.values():
-        if s.get("state") and screens[s["from"]]["group"] == s["group"]:
+        parent = screens.get(key(s.get("device", ""), s["from"])) if s["from"] else None
+        if s.get("state") and parent and parent["group"] == s["group"]:
             continue
         s.pop("state", None)
-        if (s["via"] or "").startswith(root_via) or (s["from"] and screens[s["from"]]["group"] != s["group"]):
+        if (s["via"] or "").startswith(root_via) or (parent and parent["group"] != s["group"]):
             s["from"] = None
 
+    # views.json: "<screen id>" for every device, or "<device>:<screen id>" for one device's own view.
     views = json.loads(views_path.read_text())
-    for name, view in views.items():
-        if name in screens:
-            screens[name]["view"] = view
-        else:
+    names = {s["id"] for s in screens.values()}
+    for name in views:
+        if name not in names and name not in screens:
             print(f"views.json: no screen called {name}")
-    unlinked = [n for n in order if n not in views]
+    for k, s in screens.items():
+        view = views.get(k if multi else f"{s.get('device', '')}:{s['id']}") or views.get(s["id"])
+        if view:
+            s["view"] = view
+    unlinked = [k for k in order if "view" not in screens[k]]
     if unlinked:
         print(f"{len(unlinked)} screens not in views.json: {', '.join(unlinked)}")
 
@@ -248,11 +267,29 @@ def main() -> None:
     data = {
         "date": date.today().isoformat(),
         "app": app,
-        "aspect": list(sizes[0]) if sizes and sizes[0] else None,
+        "aspect": list(sizes[device_ids[0]]) if sizes.get(device_ids[0]) else None,
         "areas": [{k: a[k] for k in ("name", "color") if k in a} for a in used],
-        "variants": [{k: v[k] for k in ("id", "group", "groupLabel", "mode", "label") if k in v} for v in variants],
+        "variants": [{k: v[k] for k in ("id", "group", "groupLabel", "mode", "label", "device", "pose") if k in v} for v in variants],
         "screens": [screens[n] for n in order],
     }
+    if multi:
+        data["devices"] = [{"id": d, "label": labels.get(d, {}).get("label", d),
+                            "aspect": list(sizes[d]) if sizes.get(d) else None} for d in device_ids if d in sizes]
+    # Poses (closed, open portrait, open landscape...): per device, in config order, each with its own shot size.
+    pose_labels = {p["id"]: p for p in cfg.get("poses", [])}
+    poses = []
+    for v in variants:
+        pose, dev = v.get("pose"), v.get("device", "")
+        if pose and not any(p["id"] == pose and p.get("device", "") == (dev if multi else "") for p in poses):
+            entry = {"id": pose, "label": pose_labels.get(pose, {}).get("label", pose)}
+            if multi:
+                entry["device"] = dev
+            if sizes.get((dev, pose)):
+                entry["aspect"] = list(sizes[(dev, pose)])
+            poses.append(entry)
+    poses.sort(key=lambda p: list(pose_labels).index(p["id"]) if p["id"] in pose_labels else len(pose_labels))
+    if poses:
+        data["poses"] = poses
     write_theme(cfg, assets)
     colours = [a["color"].lower() for a in used if a.get("color")]
     if len(colours) != len(set(colours)):
@@ -261,7 +298,7 @@ def main() -> None:
         print(f"{scrolled} '-scrolled' shots are not on the map (it shows one shot per screen); "
               "give a scrolled state its own screen name and manifest line to show it")
     (assets / "screens.js").write_text("// Generated by scripts/screens_map.py. Do not edit.\nwindow.SCREEN_MAP = " + json.dumps(data, indent=1) + ";\n")
-    print(f"{(assets / 'screens.js').relative_to(root)}: {len(order)} screens, {copied} screenshots copied")
+    print(f"{os.path.relpath(assets / 'screens.js', root)}: {len(order)} screens, {copied} screenshots copied")
     if not order:
         sys.exit("no screenshots found: check config shots and variants[].dir")
 

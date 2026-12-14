@@ -20,14 +20,30 @@
   const tierOf = (name) => UI.components[name]?.tier || (TIERS.some(([t]) => t === "helper") ? "helper" : TIERS[TIERS.length - 1][0]);
   // Lanes, in order, from screens.js: [{name, color?}]. Lane colours come from the page's palette unless a colour is given.
   const AREAS = (data.areas || []).map((a) => (typeof a === "string" ? { name: a } : a));
-  // Variants: [{id, group, groupLabel, mode, label?}]. A tooltip card per group, a figure per variant in it.
-  const VARIANTS = data.variants || [];
+  // Devices: [{id, label, aspect}], only when the tour covered several (a phone, a tablet, a watch, a TV, a car...).
+  // Each device is its own map: the Device switch in the header reloads the page with ?device=<id>, and only that
+  // device's screens and variants are shown. With one device or none, there is no switch.
+  const DEVICES = data.devices || [];
+  const askedDevice = new URLSearchParams(location.search).get("device");
+  const DEVICE = DEVICES.find((d) => d.id === askedDevice) || DEVICES[0] || null;
+  const onDevice = (x) => !DEVICE || !x.device || x.device === DEVICE.id;
+  const SCREENS = data.screens.filter(onDevice);
+  // Poses: [{id, label, device, aspect}], a device's postures and orientations (closed, open portrait, open landscape).
+  // Under the Device switch, a Pose switch reloads with ?pose=<id>; the device's screens stay, the variants and the
+  // screenshot size follow the pose. With one pose or none on the device, there is no switch.
+  const POSES = (data.poses || []).filter(onDevice);
+  const askedPose = new URLSearchParams(location.search).get("pose");
+  const POSE = POSES.find((p) => p.id === askedPose) || POSES[0] || null;
+  const onPose = (x) => !POSE || !x.pose || x.pose === POSE.id;
+  // Variants: [{id, group, groupLabel, mode, label?, device?, pose?}]. A tooltip card per group, a figure per variant.
+  const VARIANTS = (data.variants || []).filter((v) => onDevice(v) && onPose(v));
   const GROUPS = [...new Map(VARIANTS.map((v) => [v.group, v.groupLabel || v.group])).entries()];
   const cap = (v) => v.label || v.mode.replace(/^\w/, (c) => c.toUpperCase());
   const vname = (v) => (GROUPS.length > 1 ? `${v.groupLabel || v.group} ` : "") + cap(v);
   const label = (id) => id.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   const CARD_PAD = 8, COL_GAP = 40, BRANCH_GAP = 48;
-  const ASPECT = data.aspect ? data.aspect[1] / data.aspect[0] : 2.17;
+  const SIZE = POSE?.aspect || DEVICE?.aspect || data.aspect;
+  const ASPECT = SIZE ? SIZE[1] / SIZE[0] : 2.17;
   const WRAPPERS = UI.wrappers ? new RegExp(UI.wrappers) : null;
   document.documentElement.style.setProperty("--aspect", String(1 / ASPECT));
   document.documentElement.style.setProperty("--shot-k", String(1 / ((VARIANTS.length + 1) * (1 / ASPECT))));
@@ -38,8 +54,28 @@
   if (app.logo) logo.src = app.logo; else logo.hidden = true;
   const dark = matchMedia("(prefers-color-scheme: dark)");
 
-  const ids = new Set(data.screens.map((s) => s.id));
-  const screens = data.screens.map((s) => ({
+  function reloadSwitch(el, items, current, param) {
+    el.replaceChildren(...items.map((d) => {
+      const b = document.createElement("button");
+      Object.assign(b, { type: "button", textContent: d.label || d.id });
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(d === current));
+      b.addEventListener("click", () => {
+        if (d === current) return;
+        const q = new URLSearchParams(location.search);
+        q.set(param, d.id);
+        if (param === "device") q.delete("pose");
+        location.href = location.pathname + "?" + q.toString();
+      });
+      return b;
+    }));
+    el.hidden = false;
+  }
+  if (DEVICES.length > 1) reloadSwitch($("device"), DEVICES, DEVICE, "device");
+  if (POSES.length > 1) reloadSwitch($("pose"), POSES, POSE, "pose");
+
+  const ids = new Set(SCREENS.map((s) => s.id));
+  const screens = SCREENS.map((s) => ({
     ...s,
     parent: s.from && ids.has(s.from) ? s.from : null,
     // The area's name is on the lane, so "settings-units" reads "Units" in the Settings lane.
@@ -110,14 +146,17 @@
     Object.assign(lane, { flow, svg, list, area, ai });
   }
 
-  // The thumbnail follows the page's light or dark look, falling back to whichever shot exists.
-  // The cards show the light or the dark screenshots, chosen with the Screens switch in the Components card. It starts
-  // at the system's setting and is not saved. A missing shot falls back to whichever exists.
+  // The cards show one variant's screenshots, chosen with the Screens switches in the Components card: the variant
+  // group (for example the OS version) and the appearance. Appearance starts at the system's setting, the group at the
+  // first one; neither is saved. A missing shot falls back to the same group's other appearance, then the same
+  // appearance in another group, then whichever exists.
   let shotMode = dark.matches ? "dark" : "light";
+  let shotGroup = GROUPS.length ? GROUPS[0][0] : null;
   function thumbs() {
-    const want = shotMode;
-    for (const b of document.querySelectorAll(".shots-mode button")) b.setAttribute("aria-checked", String(b.dataset.mode === shotMode));
-    const order = [...VARIANTS.filter((v) => v.mode === want), ...VARIANTS.filter((v) => v.mode !== want)].map((v) => v.id);
+    for (const b of document.querySelectorAll("#shots-appearance button")) b.setAttribute("aria-checked", String(b.dataset.mode === shotMode));
+    for (const b of document.querySelectorAll("#shots-group button")) b.setAttribute("aria-checked", String(b.dataset.group === shotGroup));
+    const rank = (v) => (v.group === shotGroup ? 0 : 2) + (v.mode === shotMode ? 0 : 1);
+    const order = [...VARIANTS].sort((a, b) => rank(a) - rank(b)).map((v) => v.id);
     for (const s of screens) {
       const v = order.find((k) => s.shots[k]);
       if (v) s.img.src = s.shots[v]; else s.img.parentElement.classList.add("none");
@@ -477,10 +516,25 @@
     if (hits[0]) { hits[0].el.classList.add("hit"); hits[0].el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); }
   });
 
-  for (const b of document.querySelectorAll(".shots-mode button")) b.addEventListener("click", () => { shotMode = b.dataset.mode; thumbs(); });
-  // Only one appearance captured: no Screens switch.
+  for (const b of document.querySelectorAll("#shots-appearance button")) b.addEventListener("click", () => { shotMode = b.dataset.mode; thumbs(); });
+  // One button per variant group, shown only when there are several groups.
+  if (GROUPS.length > 1) {
+    $("shots-group").replaceChildren(...GROUPS.map(([gid, title]) => {
+      const b = document.createElement("button");
+      Object.assign(b, { type: "button", textContent: title });
+      b.setAttribute("role", "radio");
+      b.dataset.group = gid;
+      b.addEventListener("click", () => { shotGroup = gid; thumbs(); });
+      return b;
+    }));
+    $("shots-group").hidden = false;
+  }
+  // Only one appearance captured: no appearance switch; with one group too, no Screens switches at all.
   const modes = new Set(VARIANTS.map((v) => v.mode));
-  if (!(modes.has("light") && modes.has("dark"))) $("shots-mode-wrap").hidden = true;
+  if (!(modes.has("light") && modes.has("dark"))) {
+    $("shots-appearance").hidden = true;
+    if (GROUPS.length < 2) $("shots-mode-wrap").hidden = true;
+  }
   thumbs();
 
   // The page's own light/dark: the sun/moon button at the top. The choice is kept in this browser (the only thing the

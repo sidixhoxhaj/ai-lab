@@ -15,6 +15,10 @@
       <h1><span class="app-name" id="app-name"></span> <span>Screen Map</span><span class="where" id="where" aria-live="polite"></span></h1>
     </div>
   </div>
+  <div class="switches">
+    <div class="device" id="device" role="radiogroup" aria-label="Device" hidden></div>
+    <div class="device pose" id="pose" role="radiogroup" aria-label="Pose" hidden></div>
+  </div>
   <div class="tools">
     <button type="button" class="page-theme" id="page-theme" aria-label="Page theme: switch to dark">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
@@ -32,7 +36,8 @@
       <div class="tab-right">
         <p class="status" id="status" hidden><span id="status-text"></span><button type="button" id="status-clear">Clear</button></p>
         <div class="shots-mode-wrap" id="shots-mode-wrap"><span>Screens</span>
-          <div class="shots-mode" role="radiogroup" aria-label="Screenshots">
+          <div class="shots-mode" id="shots-group" role="radiogroup" aria-label="Screenshots: OS version" hidden></div>
+          <div class="shots-mode" id="shots-appearance" role="radiogroup" aria-label="Screenshots: appearance">
             <button type="button" role="radio" data-mode="light">Light</button>
             <button type="button" role="radio" data-mode="dark">Dark</button>
           </div>

@@ -1,6 +1,37 @@
 # Per platform
 
-For every platform: (a) drive the app to each screen with stable ids, (b) save a PNG per screen into `<out>/<os>/<mode>/NN-name.png`, (c) write `manifest.jsonl`, (d) loop OS x appearance one device at a time, (e) scan components. The manifest and stack logic are identical everywhere (see `workflow.md`).
+For every platform: (a) drive the app to each screen with stable ids, (b) save a PNG per screen into `<out>/<device>/<os>/<mode>/NN-name.png` (drop `<device>/` when there is only one; add `<pose>/` after it for a device with several poses), (c) write `manifest.jsonl`, (d) loop device x pose x OS x appearance, one simulator or emulator at a time, (e) scan components. The manifest and stack logic are identical everywhere (see `workflow.md`).
+
+## Devices
+A device is a form factor the app runs on, each with its own screens and flow: the map shows one device at a time (a Device switch at the top), and under it the OS versions and appearances. List the ones the project builds for (its targets, manifests and build settings), then ask which to tour. Common ones:
+- **Apple:** iPhone, iPad, Mac (native, Catalyst or "Designed for iPad"), Apple Watch, Apple TV, Apple Vision Pro, CarPlay. Simulators exist for all; CarPlay runs as an external display of the iPhone simulator (I/O > External Displays > CarPlay), so tour it from the iPhone run. Watch and TV apps are their own UI-test targets.
+- **Android:** phone, foldable (folded and unfolded can be two devices), tablet, Wear OS, Android TV / Google TV, Android Auto (the Desktop Head Unit) and Android Automotive OS, ChromeOS or desktop windows, Android XR. Each has its own emulator system image; pick the AVD per device.
+- **Web:** mobile, tablet and desktop viewports, or named devices from the test tool's device list.
+- **Flutter / React Native:** the devices of the host platforms they ship to.
+- **Anything else** (a car head unit, a kiosk, an embedded screen): one device per distinct screen size or input model.
+Two sizes of the same form factor (a small and a large phone) are usually one device: choose one, unless the user wants both. Use the platform's own names as labels ("iPhone", "Apple Watch", "Wear OS"). A screen with the same id on two devices is two screens, one per device's map.
+
+## Poses
+A pose is a posture plus an orientation in which one device shows a different screen size: the map shows one pose at a time (a Pose switch next to the Device switch). Tour every pose the app supports, and only those (an app locked to portrait has no landscape pose): check the orientations first (below), before writing or running the tour.
+- **Foldables:** closed and open (flat) only, not half-open (tabletop, book or laptop postures), unless the user asks for them. Per orientation the app allows: a book-style foldable is usually closed portrait, open portrait and open landscape (closed landscape too when the app rotates on the cover screen); a flip phone is closed (the cover screen) and open portrait.
+- **Tablets and desktop windows:** portrait and landscape (and a narrow and a wide window when the app adapts to window size).
+- **Phones:** portrait, plus landscape only when the app rotates.
+- **Watch, TV, car, headset:** one pose.
+### Orientations: check before running
+Read which orientations the app allows, per device, from the project, then confirm on the simulator or emulator (rotate, screenshot, check the size). A static list can be narrowed at run time, so look for both:
+- **iOS / iPadOS:** `UISupportedInterfaceOrientations` and `UISupportedInterfaceOrientations~ipad` in Info.plist, or the build settings that generate it (`INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone` / `_iPad`, an XcodeGen `project.yml`, the target's General tab); `UIRequiresFullScreen`; then code that narrows it: `application(_:supportedInterfaceOrientationsFor:)` in the app delegate, `supportedInterfaceOrientations` overrides on view controllers, `requestGeometryUpdate`. A foldable runs with the iPhone idiom, so its list is the iPhone one unless code decides by screen size. watchOS and tvOS have one orientation.
+- **Android:** `android:screenOrientation` on each `<activity>` in `AndroidManifest.xml` (and `resizeableActivity`), `setRequestedOrientation(...)` in code, Compose or fragment code that locks it. From Android 16 (target SDK 36), on large screens (smallest width 600 dp and up: tablets, open foldables) the system ignores orientation and resizability locks, so an app locked to portrait still has a landscape open pose there. Wear OS, TV and Automotive have one orientation.
+- **Flutter:** `SystemChrome.setPreferredOrientations` in Dart, plus the iOS and Android files above.
+- **React Native:** the iOS and Android files above; with Expo, `orientation` in `app.json` / `app.config.*`.
+- **Web:** usually any; look for `screen.orientation.lock` or a "rotate your device" screen.
+Report the result per device in the phase 0 summary (for example "phone: portrait only; tablet: all; foldable: closed portrait, open portrait and landscape") and build the pose list from it.
+
+### Reaching each pose
+Found on the simulator or emulator before writing the tour (do not assume):
+- **iOS simulator:** a foldable device type (`xcrun simctl list devicetypes`) can expose several built-in displays: `xcrun simctl io <udid> enumerate` lists them (`primary`, `primary-1`...), with their pixel sizes; `xcrun simctl io <udid> screenshot --display=<name> out.png` captures one, and `screenConfig --display=<name> power on|off` switches one. Divide a display's size by the scale to know which pose it is. Find which control folds or opens the device (the Simulator app's Device menu, a display's power, or a test API) and confirm it with a screenshot of each display before touring. Orientation in a UI test: `XCUIDevice.shared.orientation = .landscapeLeft`. `XCUIScreen.main` captures only the main display: when the pose moves the app to another display, use `XCUIScreen.screens` or `simctl io ... --display`.
+- **Android emulator:** foldable AVDs (for example the 7.6" and 8" fold devices and the flip profile in the AVD manager, or the Resizable emulator) fold with `adb emu fold` / `adb emu unfold`, or `adb shell cmd device_state print-states` then `adb shell cmd device_state state <id>`. In a test, the Espresso Device API: `onDevice().setClosedMode()`, `setFlatMode()`, `setScreenOrientation(ScreenOrientation.LANDSCAPE)`. Orientation from the shell: `adb shell settings put system accelerometer_rotation 0` then `adb shell settings put system user_rotation 1`. A flip phone's cover screen is a second display: `adb shell dumpsys display` lists displays and `adb exec-out screencap -d <display-id> -p` captures one.
+- **Web:** a pose is a viewport (portrait and landscape sizes of the target device).
+Label poses plainly ("Closed", "Open portrait", "Open landscape"). The screens and flow are the device's; a screen the tour cannot reach in one pose shows a red dot there.
 
 ## iOS (XCUITest + simctl)
 - Capture: an XCTestCase `ScreenTour...` with one `test01...` method per area. Screenshot with `XCUIScreen.main.screenshot().pngRepresentation`. Ids: `.accessibilityIdentifier("area.control")`. Seed and clock via launch arguments.
@@ -14,7 +45,8 @@ For every platform: (a) drive the app to each screen with stable ids, (b) save a
 - Capture: an instrumented test (UiAutomator: `UiDevice.takeScreenshot(File)`; or Compose test `onNodeWithTag(..).performClick()` plus `captureToImage()`; or Espresso). Use `testTag` / content descriptions as ids. Alternatively Maestro flows with `takeScreenshot: NN-name` and `tapOn: {id: ...}`, then derive the manifest from the flow order (or write it in a small wrapper).
 - Run: `adb shell am instrument -w -e class <TestClass> -e screenTourDir /sdcard/Download/tour <pkg>.test/androidx.test.runner.AndroidJUnitRunner`; pull: `adb pull /sdcard/Download/tour <out>`. Or `adb exec-out screencap -p > NN-name.png`.
 - Dark mode: `adb shell cmd uimode night yes` / `no`. Emulator: `emulator -avd <name> -no-snapshot-save`; wait with `adb wait-for-device` and `adb shell getprop sys.boot_completed`. One emulator at a time; `adb emu kill` after.
-- OS versions: one AVD per API level (newest and minimum SDK).
+- OS versions: one AVD per API level (newest and minimum SDK), per device (phone, tablet, Wear OS, TV and Automotive each need their own system image).
+- Wear OS and TV: a separate app module or flavour usually has its own instrumented test; Android Auto screens show on the Desktop Head Unit (`adb forward tcp:5277 tcp:5277`, then `desktop-head-unit`), not on the phone, so `adb exec-out screencap` misses them: screenshot the DHU window (or its `screenshot` command) instead. Android Automotive OS has its own emulator image and is toured like a phone.
 - Scan: adapter `compose` (`@Composable fun Name(`, `fun Modifier.name(`). Views/XML projects: write a new adapter.
 
 ## Web
