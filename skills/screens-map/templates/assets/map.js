@@ -28,14 +28,21 @@
   const DEVICE = DEVICES.find((d) => d.id === askedDevice) || DEVICES[0] || null;
   const onDevice = (x) => !DEVICE || !x.device || x.device === DEVICE.id;
   const SCREENS = data.screens.filter(onDevice);
-  // Variants: [{id, group, groupLabel, mode, label?, device?}]. A tooltip card per group, a figure per variant in it.
-  const VARIANTS = (data.variants || []).filter(onDevice);
+  // Poses: [{id, label, device, aspect}], a device's postures and orientations (closed, open portrait, open landscape).
+  // Under the Device switch, a Pose switch reloads with ?pose=<id>; the device's screens stay, the variants and the
+  // screenshot size follow the pose. With one pose or none on the device, there is no switch.
+  const POSES = (data.poses || []).filter(onDevice);
+  const askedPose = new URLSearchParams(location.search).get("pose");
+  const POSE = POSES.find((p) => p.id === askedPose) || POSES[0] || null;
+  const onPose = (x) => !POSE || !x.pose || x.pose === POSE.id;
+  // Variants: [{id, group, groupLabel, mode, label?, device?, pose?}]. A tooltip card per group, a figure per variant.
+  const VARIANTS = (data.variants || []).filter((v) => onDevice(v) && onPose(v));
   const GROUPS = [...new Map(VARIANTS.map((v) => [v.group, v.groupLabel || v.group])).entries()];
   const cap = (v) => v.label || v.mode.replace(/^\w/, (c) => c.toUpperCase());
   const vname = (v) => (GROUPS.length > 1 ? `${v.groupLabel || v.group} ` : "") + cap(v);
   const label = (id) => id.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   const CARD_PAD = 8, COL_GAP = 40, BRANCH_GAP = 48;
-  const SIZE = DEVICE?.aspect || data.aspect;
+  const SIZE = POSE?.aspect || DEVICE?.aspect || data.aspect;
   const ASPECT = SIZE ? SIZE[1] / SIZE[0] : 2.17;
   const WRAPPERS = UI.wrappers ? new RegExp(UI.wrappers) : null;
   document.documentElement.style.setProperty("--aspect", String(1 / ASPECT));
@@ -47,22 +54,25 @@
   if (app.logo) logo.src = app.logo; else logo.hidden = true;
   const dark = matchMedia("(prefers-color-scheme: dark)");
 
-  if (DEVICES.length > 1) {
-    $("device").replaceChildren(...DEVICES.map((d) => {
+  function reloadSwitch(el, items, current, param) {
+    el.replaceChildren(...items.map((d) => {
       const b = document.createElement("button");
       Object.assign(b, { type: "button", textContent: d.label || d.id });
       b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", String(d === DEVICE));
+      b.setAttribute("aria-checked", String(d === current));
       b.addEventListener("click", () => {
-        if (d === DEVICE) return;
+        if (d === current) return;
         const q = new URLSearchParams(location.search);
-        q.set("device", d.id);
+        q.set(param, d.id);
+        if (param === "device") q.delete("pose");
         location.href = location.pathname + "?" + q.toString();
       });
       return b;
     }));
-    $("device").hidden = false;
+    el.hidden = false;
   }
+  if (DEVICES.length > 1) reloadSwitch($("device"), DEVICES, DEVICE, "device");
+  if (POSES.length > 1) reloadSwitch($("pose"), POSES, POSE, "pose");
 
   const ids = new Set(SCREENS.map((s) => s.id));
   const screens = SCREENS.map((s) => ({

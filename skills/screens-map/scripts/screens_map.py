@@ -188,6 +188,8 @@ def main() -> None:
             screens[k]["shots"][v["id"]] = png
             if dev not in sizes:
                 sizes[dev] = png_size(png)
+            if (dev, v.get("pose", "")) not in sizes:
+                sizes[(dev, v.get("pose", ""))] = png_size(png)
         manifest = folder / "manifest.jsonl"
         if manifest.exists():
             for line in manifest.read_text().splitlines():
@@ -267,12 +269,27 @@ def main() -> None:
         "app": app,
         "aspect": list(sizes[device_ids[0]]) if sizes.get(device_ids[0]) else None,
         "areas": [{k: a[k] for k in ("name", "color") if k in a} for a in used],
-        "variants": [{k: v[k] for k in ("id", "group", "groupLabel", "mode", "label", "device") if k in v} for v in variants],
+        "variants": [{k: v[k] for k in ("id", "group", "groupLabel", "mode", "label", "device", "pose") if k in v} for v in variants],
         "screens": [screens[n] for n in order],
     }
     if multi:
         data["devices"] = [{"id": d, "label": labels.get(d, {}).get("label", d),
                             "aspect": list(sizes[d]) if sizes.get(d) else None} for d in device_ids if d in sizes]
+    # Poses (closed, open portrait, open landscape...): per device, in config order, each with its own shot size.
+    pose_labels = {p["id"]: p for p in cfg.get("poses", [])}
+    poses = []
+    for v in variants:
+        pose, dev = v.get("pose"), v.get("device", "")
+        if pose and not any(p["id"] == pose and p.get("device", "") == (dev if multi else "") for p in poses):
+            entry = {"id": pose, "label": pose_labels.get(pose, {}).get("label", pose)}
+            if multi:
+                entry["device"] = dev
+            if sizes.get((dev, pose)):
+                entry["aspect"] = list(sizes[(dev, pose)])
+            poses.append(entry)
+    poses.sort(key=lambda p: list(pose_labels).index(p["id"]) if p["id"] in pose_labels else len(pose_labels))
+    if poses:
+        data["poses"] = poses
     write_theme(cfg, assets)
     colours = [a["color"].lower() for a in used if a.get("color")]
     if len(colours) != len(set(colours)):

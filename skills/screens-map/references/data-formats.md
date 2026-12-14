@@ -36,6 +36,7 @@ Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--c
 }
 ```
 - `variants`: the order is the tooltip order. A card per `group`; a figure per variant; `mode` is `light` or `dark`. `dir` is the folder under `shots`. `label` overrides the caption. `device` (optional) names the device the variant was captured on; leave it out when the app was toured on one device.
+- `variants[].pose` and `poses` (optional): `[{"id": "closed", "label": "Closed"}, {"id": "open-landscape", "label": "Open landscape"}]`, the order and labels of the Pose switch. A pose belongs to the device of the variants that name it; the device's screens are shared by its poses, each pose has its own variants and screenshot size.
 - `devices` (optional): `[{"id": "phone", "label": "Phone"}, {"id": "watch", "label": "Watch"}]`, the order and labels of the Device switch. Each `variants[].device` should be listed; an unlisted one goes last with its id as label. With two or more devices the map shows one device at a time: its screens, its variant groups and appearances, its screenshot size. Screens are kept per device (the same id on two devices is two screens), and the manifest of a device's variants is read only for that device.
 - `areas`: lane order; first matching `prefixes` entry wins; unmatched screens go to "Other". `color` optional (else a palette by index).
 - `root_via_prefixes`: a screen opened by a control with this prefix (tab taps) has no parent.

@@ -294,3 +294,8 @@ h1 .app-name { font-weight: 700; color: var(--ink); }
 .device button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 9px; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .device button[aria-checked="true"] { background: var(--accent); color: var(--bg); }
 .device button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The Pose switch sits right of the Device switch: the same control, quieter, since it belongs to the device. */
+.switches { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pose button { font-weight: 500; font-size: 12px; padding: 5px 12px; }
+.pose button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
