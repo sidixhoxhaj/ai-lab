@@ -55,13 +55,13 @@ Every colour of the page comes from `assets/theme.css`, which `screens_map.py` w
 Fill it from the app's own palette (Phase 0) and confirm it with the user (Phase 3).
 
 ## manifest.jsonl (one per variant folder, written by the capture test)
-One JSON object per line, per screen shot (not for `-scrolled` copies):
+One JSON object per line, per screen shot (not for scroll pages):
 `{"n":"07","name":"library-item","from":"library","via":"library.row.0"}`
 `from` is absent for the first screen of a launch; `via` is the control tapped (absent when none).
 A state reached by a fresh launch names its base screen instead: `{"n":"215","name":"home-empty","stateOf":"home"}`. The map links it to `home` with a dashed line ("A state of Home"); a `stateOf` in another area is ignored.
 
 ## Shots
-`<shots>/<dir>/NN-name.png`. `NN-` is stripped to give the screen id (`name`); `name-scrolled.png` is ignored by the map (the builder counts them). A PNG without a manifest line is shown with no parent and listed as a warning.
+`<shots>/<dir>/NN-name.png`. `NN-` is stripped to give the screen id (`name`). `NN-name-scroll-K.png` are that screen's scroll pages, in order (`name-scrolled.png`, an older single page, counts as page 1); `NN-name-scroll-full.png` is a ready full-length shot and wins over pages. With Pillow the builder stitches the pages into `assets/shots/<variant>/<id>-full.png` (`scripts/stitch.py`, also a CLI); pages that do not line up, or no Pillow, are copied as `<id>-page-K.png` and shown one under another. A PNG without a manifest line is shown with no parent and listed as a warning.
 
 ## views.json (hand-kept)
 `{ "screen-id": "ViewOrComponentName" }`, for every device; `"<device>:<screen-id>"` sets one device's own view and wins over the plain id. A screen missing here shows a grey "?"; a name with no entry in `ui.js` also shows "?".
@@ -72,7 +72,8 @@ window.SCREEN_MAP = {
   date, app: {name, logo, accent}, aspect: [w, h],   // from the first PNG
   areas: [{name, color?}],                            // lane order, only areas that have screens
   variants: [{id, group, groupLabel, mode, label?}],
-  screens: [{id, group, from, via, state?, shots: {variantId: "assets/shots/<variant>/<id>.png"}, view?}]
+  screens: [{id, group, from, via, state?, shots: {variantId: "assets/shots/<variant>/<id>.png"}, view?,
+             full?: {variantId: "assets/shots/<variant>/<id>-full.png"}, pages?: {variantId: [first shot, page 1, ...]}}]
   (state: true when `from` is the screen this one is a state of)
   (byte-identical screenshots are stored once, as "assets/shots/shared/<hash>.png", and every screen that has it points there)
 };

@@ -39,19 +39,21 @@ Label poses plainly ("Closed", "Open portrait", "Open landscape"). The screens a
 - Pass the output dir: `TEST_RUNNER_SCREEN_TOUR_DIR=<dir> xcodebuild test ...` (xcodebuild strips the `TEST_RUNNER_` prefix; the test reads `SCREEN_TOUR_DIR`). Skip the test when it is unset.
 - Appearance: `xcrun simctl ui <udid> appearance light|dark`. Boot: `xcrun simctl boot <udid>; xcrun simctl bootstatus <udid>`; shut down: `xcrun simctl shutdown <udid>`. Device ids from `xcrun simctl list devices`, passed through env vars, never committed.
 - Test one class: `-only-testing:<UITestTarget>/<Class>`; re-run one method with `/<method>`. Use `-derivedDataPath build/DerivedData` and `CODE_SIGNING_ALLOWED=NO` for simulators.
+- Scroll pages: `app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 0.01, thenDragTo: <dy 0.32>, withVelocity: .slow, thenHoldForDuration: 0.4)` scrolls with no fling (a short press, so no context menu); `swipeUp()` flings and pages often stop overlapping. Compare `pngRepresentation` with the page before to find the end; wait about a second first, or the fading scroll indicator keeps pages different. A sheet at a medium detent grows before it scrolls: open it at its large detent or accept stacked pages.
 - System menus and popovers: find them with `app.menuItems`, `app.otherElements["PopoverDismissRegion"]`; close with a tap beside them, not a swipe.
 - Scan: adapter `swiftui` (public `struct X: View`, `public extension View { func name() }`; tiers from folder names if the library uses Atoms/Molecules/Organisms/Templates).
 
 ## Android
 - Capture: an instrumented test (UiAutomator: `UiDevice.takeScreenshot(File)`; or Compose test `onNodeWithTag(..).performClick()` plus `captureToImage()`; or Espresso). Use `testTag` / content descriptions as ids. Alternatively Maestro flows with `takeScreenshot: NN-name` and `tapOn: {id: ...}`, then derive the manifest from the flow order (or write it in a small wrapper).
 - Run: `adb shell am instrument -w -e class <TestClass> -e screenTourDir /sdcard/Download/tour <pkg>.test/androidx.test.runner.AndroidJUnitRunner`; pull: `adb pull /sdcard/Download/tour <out>`. Or `adb exec-out screencap -p > NN-name.png`.
+- Scroll pages: `UiDevice.swipe(x, y1, x, y2, steps)` with many steps (about 100) drags slowly with no fling, as does `adb shell input swipe x y1 x y2 1500`; Compose tests can `performTouchInput { swipeUp(durationMillis = 1500) }`. Compare with the page before to find the end.
 - Dark mode: `adb shell cmd uimode night yes` / `no`. Emulator: `emulator -avd <name> -no-snapshot-save`; wait with `adb wait-for-device` and `adb shell getprop sys.boot_completed`. One emulator at a time; `adb emu kill` after.
 - OS versions: one AVD per API level (newest and minimum SDK), per device (phone, tablet, Wear OS, TV and Automotive each need their own system image).
 - Wear OS and TV: a separate app module or flavour usually has its own instrumented test; Android Auto screens show on the Desktop Head Unit (`adb forward tcp:5277 tcp:5277`, then `desktop-head-unit`), not on the phone, so `adb exec-out screencap` misses them: screenshot the DHU window (or its `screenshot` command) instead. Android Automotive OS has its own emulator image and is toured like a phone.
 - Scan: adapter `compose` (`@Composable fun Name(`, `fun Modifier.name(`). Views/XML projects: write a new adapter.
 
 ## Web
-- Capture: Playwright (any language). `browser.newContext({ colorScheme: 'dark', viewport })`, `page.screenshot({path})`. Ids: `data-testid`. "OS variants" become browsers or viewports (for example Desktop / Mobile). Dark mode via `colorScheme`; one browser at a time is not needed but keep contexts few.
+- Capture: Playwright (any language). `browser.newContext({ colorScheme: 'dark', viewport })`, `page.screenshot({path})`; for the whole length save `page.screenshot({path: 'NN-name-scroll-full.png', fullPage: true})` next to the normal shot (an inner scroll container needs pages instead, or a tall viewport). Ids: `data-testid`. "OS variants" become browsers or viewports (for example Desktop / Mobile). Dark mode via `colorScheme`; one browser at a time is not needed but keep contexts few.
 - The stack: push on `goto`/click-through, pop on back/close; write manifest with `fs.appendFileSync`.
 - Scan: adapter `react` (exported capitalised components, JSX tags). Vue/Svelte: add an adapter.
 

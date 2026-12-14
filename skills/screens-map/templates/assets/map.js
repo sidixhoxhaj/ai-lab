@@ -224,6 +224,23 @@
 
   // Tooltip beside the clicked screen, with its four screenshots in two rows.
   const tip = $("tip");
+  // The whole length of a scrolled screen: one stitched image, or its scroll pages one under another.
+  const full = $("full");
+  function openFull(title, srcs, paged) {
+    $("full-title").textContent = title;
+    full.classList.toggle("wide", ASPECT < 1);
+    full.classList.toggle("paged", paged);
+    $("full-body").replaceChildren(...srcs.map((src, i) => {
+      const img = document.createElement("img");
+      img.src = src; img.alt = paged ? `${title}, page ${i + 1} of ${srcs.length}` : `${title}, full length`;
+      return img;
+    }));
+    full.showModal();
+    $("full-body").scrollTop = 0;
+  }
+  $("full-close").addEventListener("click", () => full.close());
+  full.addEventListener("click", (e) => { if (e.target === full) full.close(); });
+  full.addEventListener("keydown", (e) => e.stopPropagation());
   function open(s) {
     if (current) current.el.classList.remove("sel");
     current = s; s.el.classList.add("sel");
@@ -257,6 +274,15 @@
           img.src = s.shots[v.id]; img.alt = `${s.title}, ${title} ${caption}`;
           img.addEventListener("load", placeTip);
           fig.appendChild(img);
+          const long = s.full?.[v.id] ? [s.full[v.id]] : s.pages?.[v.id];
+          if (long) {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "fullbtn";
+            b.textContent = "Full length";
+            b.setAttribute("aria-label", `${s.title}, ${title} ${caption}: full length`);
+            b.addEventListener("click", (e) => { e.stopPropagation(); openFull(`${s.title} · ${title} ${caption}`, long, !s.full?.[v.id]); });
+            fig.appendChild(b);
+          }
         } else {
           const none = document.createElement("div");
           none.className = "none";
@@ -468,7 +494,7 @@
   }
   // While the tooltip is open the page and its lanes don't scroll by wheel, trackpad, touch or keys. The picker list
   // inside it still scrolls, and moving to a connected screen still brings its card into view.
-  const blockScroll = (e) => { if (current && !tip.hidden && !e.target.closest?.("#pick")) e.preventDefault(); };
+  const blockScroll = (e) => { if (current && !tip.hidden && !e.target.closest?.("#pick, #full")) e.preventDefault(); };
   addEventListener("wheel", blockScroll, { passive: false });
   addEventListener("touchmove", blockScroll, { passive: false });
   addEventListener("keydown", (e) => {
@@ -476,7 +502,7 @@
       && !e.target.closest?.("input")) e.preventDefault();
   });
   $("tip-close").addEventListener("click", close);
-  document.addEventListener("click", (e) => { if (!e.target.closest("#tip, .screen")) close(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#tip, .screen, #full")) close(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!tip.hidden) close(); else if (active) setActive(null); } });
   addEventListener("scroll", placeTip, { passive: true });
   // A wider or narrower window changes how many screens fit in a row.

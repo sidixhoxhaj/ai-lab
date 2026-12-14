@@ -27,7 +27,8 @@ Principles of the tour test:
 - **Assert nothing.** A screen or control not found logs `TOUR SKIP: <screen> - <detail>` and the tour carries on. The whole tour skips unless its output-dir variable is set, so normal test runs are unaffected.
 - Find controls by **stable ids**; never by position or visible text unless unavoidable (segmented controls, system menus).
 - Shots are numbered across the run, `NN-name.png`, after a short settle delay. Name = screen id, kebab-case, prefixed by its area (`settings-units`) so the area grouping rule is a prefix list. Give each test method its own number block (100, 200, ...) so one method can be re-run alone without renumbering the rest.
-- **Every saved PNG gets a manifest line.** A shot without one has no parent on the map. The map shows one shot per screen and ignores `-scrolled` copies; if the lower part of a screen matters, capture it as its own screen (`settings-bottom`) with a manifest line.
+- **Every saved PNG gets a manifest line**, except scroll pages. A shot without one has no parent on the map.
+- **Scroll pages: the whole length of a screen.** After the shot of a screen that scrolls, `scrollShot` drags the content up by about 40% of the screen and saves `NN-name-scroll-1.png`, `-scroll-2`, ... with the screen's own number and no manifest line, until a page comes out identical to the one before (the end), with a cap (about 12). Then it drags back down in shorter steps until the screen matches the first shot again; a fling, or a long drag past the top, can pull a sheet down and dismiss it. Drag without momentum (a press-drag-hold, see `platforms.md`) so consecutive pages overlap: the builder lines them up by that overlap and stitches one full-length image, keeping fixed bars (navigation bar, tab bar, floating buttons) once. Wait for the scroll indicator to fade before each shot. Where the platform can capture a whole page itself (a browser), save `NN-name-scroll-full.png` instead. The map's tooltip shows a Full length button for these.
 - Fix the clock and the status bar (for example `xcrun simctl status_bar <id> override --time 9:41`, or the platform's demo mode), so shots don't differ by time.
 - On a marker that never shows, save a debug screenshot of what was on screen (outside the shot folder) with the skip line; it makes fixing the tour fast.
 - **States.** A state reached by a fresh launch (empty data, first run, a rest day, an error) is not opened by any screen: record it with `stateOf: <base screen>` so the map hangs it off that screen with a dashed link instead of showing it unconnected. A state reached by tapping (a menu, a confirmation) is an ordinary shot with `from`.
@@ -45,7 +46,9 @@ next = 1                       # shot number, runs on across the whole tour
 setUp():         open = []; via = null              # each test method is a fresh launch
 tap(id):         find id (skip with a log line if missing or not tappable); tap; via = id
 shot(name):      write "<NN>-<name>.png"; append {n, name, from: open.last, via} to manifest.jsonl
-                 (not for "-scrolled" copies); open.push(name); via = null; next += 1
+                 open.push(name); via = null; next += 1
+scrollShot(name): repeat: drag up ~40% (no fling); wait; if the screen is unchanged: stop; write "<NN>-<name>-scroll-<k>.png"
+                 with the last shot's NN and no manifest line; then drag down in half steps until it matches the first shot
 stateShot(name, of): after a fresh launch into another state of screen `of`: write the PNG; append
                  {n, name, stateOf: of}; open = [name]; via = null; next += 1
 mark(name):      after a fresh launch back to a screen already saved: open.push(name) with no shot (so later shots get
