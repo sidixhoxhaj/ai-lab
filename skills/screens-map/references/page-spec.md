@@ -34,3 +34,4 @@ Every behaviour and design decision of the page, as rules. The templates impleme
 - No other `localStorage`, `sessionStorage` or cookies.
 - The page always opens at the top: `history.scrollRestoration = "manual"`; a hash that is not a screen id is dropped. `#screen-id` opens that screen's tooltip.
 - `screens.js` missing: a one-line hint instead of the map.
+- **Devices** (only with two or more in `screens.js`): a Device switch in the header, one button per device, the chosen one in the accent colour. It sits above every other filter: it reloads the page with `?device=<id>`, and the map, the Components counts, the Screens switches and the tooltip show only that device's screens and variants, at that device's screenshot size. With no `?device` the first device shows. `index.html?device=<id>#<screen-id>` opens a screen on a device.

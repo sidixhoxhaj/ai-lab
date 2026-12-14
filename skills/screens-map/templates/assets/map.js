@@ -20,14 +20,23 @@
   const tierOf = (name) => UI.components[name]?.tier || (TIERS.some(([t]) => t === "helper") ? "helper" : TIERS[TIERS.length - 1][0]);
   // Lanes, in order, from screens.js: [{name, color?}]. Lane colours come from the page's palette unless a colour is given.
   const AREAS = (data.areas || []).map((a) => (typeof a === "string" ? { name: a } : a));
-  // Variants: [{id, group, groupLabel, mode, label?}]. A tooltip card per group, a figure per variant in it.
-  const VARIANTS = data.variants || [];
+  // Devices: [{id, label, aspect}], only when the tour covered several (a phone, a tablet, a watch, a TV, a car...).
+  // Each device is its own map: the Device switch in the header reloads the page with ?device=<id>, and only that
+  // device's screens and variants are shown. With one device or none, there is no switch.
+  const DEVICES = data.devices || [];
+  const askedDevice = new URLSearchParams(location.search).get("device");
+  const DEVICE = DEVICES.find((d) => d.id === askedDevice) || DEVICES[0] || null;
+  const onDevice = (x) => !DEVICE || !x.device || x.device === DEVICE.id;
+  const SCREENS = data.screens.filter(onDevice);
+  // Variants: [{id, group, groupLabel, mode, label?, device?}]. A tooltip card per group, a figure per variant in it.
+  const VARIANTS = (data.variants || []).filter(onDevice);
   const GROUPS = [...new Map(VARIANTS.map((v) => [v.group, v.groupLabel || v.group])).entries()];
   const cap = (v) => v.label || v.mode.replace(/^\w/, (c) => c.toUpperCase());
   const vname = (v) => (GROUPS.length > 1 ? `${v.groupLabel || v.group} ` : "") + cap(v);
   const label = (id) => id.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   const CARD_PAD = 8, COL_GAP = 40, BRANCH_GAP = 48;
-  const ASPECT = data.aspect ? data.aspect[1] / data.aspect[0] : 2.17;
+  const SIZE = DEVICE?.aspect || data.aspect;
+  const ASPECT = SIZE ? SIZE[1] / SIZE[0] : 2.17;
   const WRAPPERS = UI.wrappers ? new RegExp(UI.wrappers) : null;
   document.documentElement.style.setProperty("--aspect", String(1 / ASPECT));
   document.documentElement.style.setProperty("--shot-k", String(1 / ((VARIANTS.length + 1) * (1 / ASPECT))));
@@ -38,8 +47,25 @@
   if (app.logo) logo.src = app.logo; else logo.hidden = true;
   const dark = matchMedia("(prefers-color-scheme: dark)");
 
-  const ids = new Set(data.screens.map((s) => s.id));
-  const screens = data.screens.map((s) => ({
+  if (DEVICES.length > 1) {
+    $("device").replaceChildren(...DEVICES.map((d) => {
+      const b = document.createElement("button");
+      Object.assign(b, { type: "button", textContent: d.label || d.id });
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(d === DEVICE));
+      b.addEventListener("click", () => {
+        if (d === DEVICE) return;
+        const q = new URLSearchParams(location.search);
+        q.set("device", d.id);
+        location.href = location.pathname + "?" + q.toString();
+      });
+      return b;
+    }));
+    $("device").hidden = false;
+  }
+
+  const ids = new Set(SCREENS.map((s) => s.id));
+  const screens = SCREENS.map((s) => ({
     ...s,
     parent: s.from && ids.has(s.from) ? s.from : null,
     // The area's name is on the lane, so "settings-units" reads "Units" in the Settings lane.

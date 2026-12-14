@@ -6,7 +6,7 @@ Read the repo; do not ask what you can find. Write down:
 - Existing UI-test target and framework, and how tests are run from the command line.
 - How to launch the app with **seeded/demo data and a fixed clock** (launch arguments, env vars, a debug flag, test accounts). Without a deterministic seed the tour is flaky; if none exists, adding one is part of phase 1.
 - Accessibility identifiers / test tags / `data-testid` coverage on tappable controls. Stable ids are what the tour taps; note gaps.
-- OS versions: newest and minimum supported (the map shows them as variant groups). Appearances: light and dark. Device(s) and screen size.
+- OS versions: newest and minimum supported (the map shows them as variant groups). Appearances: light and dark. Devices (form factors the project builds for: phone, tablet, watch, TV, desktop, car, headset; see `platforms.md`, Devices) and one screen size each.
 - The app's areas (tabs, sections, flows such as onboarding, settings, modals).
 - Simulators/emulators available. **Memory: run one simulator/emulator at a time**; shut each down before booting the next.
 - Where the project keeps tools/tests, to place the capture code and the config.
@@ -33,7 +33,7 @@ Principles of the tour test:
 - **States.** A state reached by a fresh launch (empty data, first run, a rest day, an error) is not opened by any screen: record it with `stateOf: <base screen>` so the map hangs it off that screen with a dashed link instead of showing it unconnected. A state reached by tapping (a menu, a confirmation) is an ordinary shot with `from`.
 - **manifest.jsonl of edges, kept with a STACK of open screens.** Each shot pushes its name; its `from` is the stack top *before* the push; `via` is the control tapped since the last shot. Every helper that goes back, closes, dismisses or cancels pops (never below one: the first screen of a launch has no parent). A page that could not be captured still pushes (so the later pop stays balanced). Reset the stack and `via` at the start of every test method.
 - Helpers to write (names are suggestions): `tapTarget` (wait, scroll into reach, tap, set `via`, skip with a log line), `go` (tap + capture), `tap` (tap without capture), `capture`/`shot` (wait for a marker element, save, record edge), `scrollShot`, `leave` (back/cancel/swipe), `closePopup`, `leaveSheet`, `dismissMenu`, `settingsRow`-style helper for long lists.
-- **Runner script**: loops variants (OS x appearance); boots one device, switches appearance, passes the output dir to the test, writes to a temp/build folder (`build/screens/<os>/<mode>/`), prints shot and skip counts, shuts the device down before the next one. Never hard-code device ids: take them from env vars.
+- **Runner script**: loops variants (device x OS x appearance); boots one simulator or emulator, switches appearance, passes the output dir to the test, writes to a temp/build folder (`build/screens/<os>/<mode>/`, or `build/screens/<device>/<os>/<mode>/` with several devices), prints shot and skip counts, shuts the device down before the next one. Never hard-code device ids: take them from env vars.
 - Per platform details (test framework, screenshots, appearance and boot commands): `platforms.md`.
 - The core of the tour, in any language:
 
@@ -81,7 +81,7 @@ Ask only what neither the project nor the start prompt settles, and wait for the
 3. Whether the screenshots are committed, if the start prompt did not say. Default: commit the page and data, git-ignore `screens-map/assets/shots/` (screenshots grow the repository on every run); say how large the shots are.
 If nothing is open, say so and go on to phase 4.
 
-Lane colours: every lane gets its own colour; when the app gives areas a meaning colour (workout lime, activity orange), use shades of it so lanes that share a meaning stay distinct. Variant labels: the OS as run ("iOS 26", "iOS 18", "Android 15"), from the simulator's runtime, not a guess.
+Lane colours: every lane gets its own colour; when the app gives areas a meaning colour (workout lime, activity orange), use shades of it so lanes that share a meaning stay distinct. Variant labels: the OS as run ("iOS 26", "iOS 18", "Android 15", "watchOS 11", "Wear OS 5"), from the simulator's runtime, not a guess. Device labels: the platform's own names ("iPhone", "iPad", "Apple Watch", "Pixel", "Wear OS", "Android TV"). A device's own tour usually has its own test target and its own areas; put them in the same `areas` list, and lanes with no screen on a device do not show there.
 
 ## Phase 4: Build the data
 1. Write `screens-map.config.json` (schema: `data-formats.md`).

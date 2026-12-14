@@ -35,7 +35,8 @@ Keep it beside the capture scripts (not under `screens-map/`). Scripts take `--c
   }
 }
 ```
-- `variants`: the order is the tooltip order. A card per `group`; a figure per variant; `mode` is `light` or `dark` (the thumbnail follows the page's scheme). `dir` is the folder under `shots`. `label` overrides the caption.
+- `variants`: the order is the tooltip order. A card per `group`; a figure per variant; `mode` is `light` or `dark`. `dir` is the folder under `shots`. `label` overrides the caption. `device` (optional) names the device the variant was captured on; leave it out when the app was toured on one device.
+- `devices` (optional): `[{"id": "phone", "label": "Phone"}, {"id": "watch", "label": "Watch"}]`, the order and labels of the Device switch. Each `variants[].device` should be listed; an unlisted one goes last with its id as label. With two or more devices the map shows one device at a time: its screens, its variant groups and appearances, its screenshot size. Screens are kept per device (the same id on two devices is two screens), and the manifest of a device's variants is read only for that device.
 - `areas`: lane order; first matching `prefixes` entry wins; unmatched screens go to "Other". `color` optional (else a palette by index).
 - `root_via_prefixes`: a screen opened by a control with this prefix (tab taps) has no parent.
 - `scan.extra_component_files`: shared helpers outside the component roots (app-level modifiers, popup presenters).
@@ -62,7 +63,7 @@ A state reached by a fresh launch names its base screen instead: `{"n":"215","na
 `<shots>/<dir>/NN-name.png`. `NN-` is stripped to give the screen id (`name`); `name-scrolled.png` is ignored by the map (the builder counts them). A PNG without a manifest line is shown with no parent and listed as a warning.
 
 ## views.json (hand-kept)
-`{ "screen-id": "ViewOrComponentName" }`. A screen missing here shows a grey "?"; a name with no entry in `ui.js` also shows "?".
+`{ "screen-id": "ViewOrComponentName" }`, for every device; `"<device>:<screen-id>"` sets one device's own view and wins over the plain id. A screen missing here shows a grey "?"; a name with no entry in `ui.js` also shows "?".
 
 ## screens.js
 ```js
