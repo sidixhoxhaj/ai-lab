@@ -104,12 +104,41 @@ def write_theme(cfg: dict, assets: Path) -> None:
         f":root[data-theme=\"dark\"] {{\n{dark}\n}}\n:root[data-theme=\"light\"] {{ color-scheme: light; }}\n")
 
 
+def exif_orientation(tiff: bytes):
+    if len(tiff) < 8 or tiff[:2] not in (b"MM", b"II"):
+        return 1
+    end = ">" if tiff[:2] == b"MM" else "<"
+    ifd = struct.unpack(end + "I", tiff[4:8])[0]
+    if ifd + 2 > len(tiff):
+        return 1
+    count = struct.unpack(end + "H", tiff[ifd:ifd + 2])[0]
+    for i in range(count):
+        at = ifd + 2 + i * 12
+        if at + 12 > len(tiff):
+            break
+        tag, kind = struct.unpack(end + "HH", tiff[at:at + 4])
+        if tag == 0x0112 and kind == 3:
+            return struct.unpack(end + "H", tiff[at + 8:at + 10])[0]
+    return 1
+
+
 def png_size(path: Path):
     with open(path, "rb") as f:
-        head = f.read(24)
-    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        data = f.read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
         return None
-    return struct.unpack(">II", head[16:24])
+    w, h = struct.unpack(">II", data[16:24])
+    at = 8
+    while at + 8 <= len(data):
+        length, kind = struct.unpack(">I4s", data[at:at + 8])
+        if kind == b"IDAT":
+            break
+        if kind == b"eXIf":
+            if exif_orientation(data[at + 8:at + 8 + length]) in (5, 6, 7, 8):
+                w, h = h, w
+            break
+        at += 12 + length
+    return w, h
 
 
 def area_of(name: str, areas: list) -> str:
