@@ -245,6 +245,20 @@
   $("full-close").addEventListener("click", () => full.close());
   full.addEventListener("click", (e) => { if (e.target === full) full.close(); });
   full.addEventListener("keydown", (e) => e.stopPropagation());
+  // The full-length boxes in a tooltip scroll together, each to the same share of its own length (the shots differ in
+  // length per OS and appearance), so the same part of the screen shows in all of them.
+  let syncing = null;
+  function syncLong(from) {
+    if (syncing && syncing !== from) return;
+    syncing = from;
+    const range = from.scrollHeight - from.clientHeight;
+    const share = range > 0 ? from.scrollTop / range : 0;
+    for (const box of document.querySelectorAll("#tip .longbox")) {
+      if (box !== from) box.scrollTop = share * (box.scrollHeight - box.clientHeight);
+    }
+    requestAnimationFrame(() => { if (syncing === from) syncing = null; });
+  }
+
   function open(s) {
     if (current) current.el.classList.remove("sel");
     current = s; s.el.classList.add("sel");
@@ -284,6 +298,7 @@
             box.tabIndex = 0;
             box.setAttribute("aria-label", `${s.title}, ${title} ${caption}, full length: scroll to see all of it`);
             box.append(img, ...long.slice(1).map((src) => Object.assign(document.createElement("img"), { src, alt: "" })));
+            box.addEventListener("scroll", () => syncLong(box), { passive: true });
             fig.appendChild(box);
           } else {
             fig.appendChild(img);
