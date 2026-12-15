@@ -274,11 +274,20 @@
         fc.textContent = caption;
         fig.appendChild(fc);
         if (s.shots[v.id]) {
-          const img = document.createElement("img");
-          img.src = s.shots[v.id]; img.alt = `${s.title}, ${title} ${caption}`;
-          img.addEventListener("load", placeTip);
-          fig.appendChild(img);
           const long = s.full?.[v.id] ? [s.full[v.id]] : s.pages?.[v.id];
+          const img = document.createElement("img");
+          img.src = long ? long[0] : s.shots[v.id]; img.alt = `${s.title}, ${title} ${caption}`;
+          img.addEventListener("load", placeTip);
+          if (long) {
+            const box = document.createElement("div");
+            box.className = "longbox" + (s.full?.[v.id] ? "" : " paged");
+            box.tabIndex = 0;
+            box.setAttribute("aria-label", `${s.title}, ${title} ${caption}, full length: scroll to see all of it`);
+            box.append(img, ...long.slice(1).map((src) => Object.assign(document.createElement("img"), { src, alt: "" })));
+            fig.appendChild(box);
+          } else {
+            fig.appendChild(img);
+          }
           if (long) {
             const b = document.createElement("button");
             b.type = "button"; b.className = "fullbtn";
@@ -501,7 +510,7 @@
   }
   // While the tooltip is open the page and its lanes don't scroll by wheel, trackpad, touch or keys. The picker list
   // inside it still scrolls, and moving to a connected screen still brings its card into view.
-  const blockScroll = (e) => { if (current && !tip.hidden && !e.target.closest?.("#pick, #full")) e.preventDefault(); };
+  const blockScroll = (e) => { if (current && !tip.hidden && !e.target.closest?.("#pick, #full, .longbox")) e.preventDefault(); };
   addEventListener("wheel", blockScroll, { passive: false });
   addEventListener("touchmove", blockScroll, { passive: false });
   addEventListener("keydown", (e) => {
