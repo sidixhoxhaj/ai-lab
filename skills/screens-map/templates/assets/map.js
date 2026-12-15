@@ -119,6 +119,9 @@
       s.img = document.createElement("img");
       s.img.loading = "lazy"; s.img.alt = "";
       shot.appendChild(s.img);
+      s.badge = document.createElement("span");
+      s.badge.className = "long"; s.badge.textContent = "Full length"; s.badge.hidden = true;
+      shot.appendChild(s.badge);
       const name = document.createElement("span");
       name.className = "name"; name.textContent = s.title;
       // A red dot, like a notification badge, when any of the four screenshots is missing.
@@ -160,6 +163,7 @@
     for (const s of screens) {
       const v = order.find((k) => s.shots[k]);
       if (v) s.img.src = s.shots[v]; else s.img.parentElement.classList.add("none");
+      s.badge.hidden = !(v && (s.full?.[v] || s.pages?.[v]));
     }
   }
 
@@ -280,7 +284,10 @@
             b.type = "button"; b.className = "fullbtn";
             b.textContent = "Full length";
             b.setAttribute("aria-label", `${s.title}, ${title} ${caption}: full length`);
-            b.addEventListener("click", (e) => { e.stopPropagation(); openFull(`${s.title} · ${title} ${caption}`, long, !s.full?.[v.id]); });
+            const show = (e) => { e.stopPropagation(); openFull(`${s.title} · ${title} ${caption}`, long, !s.full?.[v.id]); };
+            b.addEventListener("click", show);
+            img.classList.add("haslong");
+            img.addEventListener("click", show);
             fig.appendChild(b);
           }
         } else {
